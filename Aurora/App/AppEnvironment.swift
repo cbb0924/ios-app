@@ -74,9 +74,10 @@ final class AppEnvironment: ObservableObject {
 
     // MARK: - 初始化
 
-    init(settings: SettingsStore = SettingsStore()) {
-        self.settings = settings
-        let start = settings.activeModuleID
+    init(settings: SettingsStore? = nil) {
+        let store = settings ?? SettingsStore()
+        self.settings = store
+        let start = store.activeModuleID
         self.activeModule = start
         self.router = ModuleRouter(moduleID: start)
         let initialRuntime = ModuleFactory.makeRuntime(start)
