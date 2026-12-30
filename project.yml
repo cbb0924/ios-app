@@ -1,0 +1,92 @@
+name: Aurora
+
+options:
+  bundleIdPrefix: com.cbb0924
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+  minimumXcodeGenVersion: "2.35.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    GENERATE_INFOPLIST_FILE: NO
+    SWIFT_EMIT_LOC_STRINGS: NO
+
+targets:
+  # 主 App：包含三个可切换模块与服务
+  Aurora:
+    type: application
+    platform: iOS
+    sources:
+      - path: Aurora
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cbb0924.aurora
+        PRODUCT_NAME: Aurora
+        INFOPLIST_FILE: Aurora/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SUPPORTS_MACCATALYST: NO
+    info:
+      path: Aurora/Info.plist
+      properties:
+        CFBundleDisplayName: Aurora
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSSupportsLiveActivities: true
+        NSSupportsLiveActivitiesFrequentUpdates: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.cbb0924.aurora
+            CFBundleURLSchemes:
+              - aurora
+    dependencies:
+      - target: AuroraWidgets
+        embed: true
+
+  # 小组件扩展：三个桌面小组件 + 灵动岛 / 锁屏实时活动 UI
+  AuroraWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: AuroraWidgets
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.cbb0924.aurora.widgets
+        PRODUCT_NAME: AuroraWidgets
+        INFOPLIST_FILE: AuroraWidgets/Info.plist
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+    info:
+      path: AuroraWidgets/Info.plist
+      properties:
+        CFBundleDisplayName: Aurora 小组件
+        CFBundleShortVersionString: "1.0.0"
+        CFBundleVersion: "1"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+
+schemes:
+  Aurora:
+    build:
+      targets:
+        Aurora: all
+        AuroraWidgets: all
+    run:
+      config: Debug
+    archive:
+      config: Release

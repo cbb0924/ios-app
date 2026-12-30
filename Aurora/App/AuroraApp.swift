@@ -1,0 +1,17 @@
+import SwiftUI
+
+/// Aurora 应用入口。
+///
+/// 一个 App 内包含「专注 / 律动 / 账本」三个独立模块，可在"我的"页签中切换；
+/// 同时提供灵动岛实时活动、桌面小组件与可拖动的模块侧边栏。
+@main
+struct AuroraApp: App {
+    @StateObject private var env = AppEnvironment()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(env)
+        }
+    }
+}

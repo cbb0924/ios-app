@@ -1,0 +1,30 @@
+import SwiftUI
+
+/// 模块容器：根据当前激活的模块渲染对应的根视图。
+///
+/// `.id(env.activeModule)` 保证模块切换时整棵视图树被销毁重建，
+/// 旧模块的视图状态、状态对象、手势与 Combine 订阅随之全部释放。
+struct ModuleContainerView: View {
+    @EnvironmentObject private var env: AppEnvironment
+
+    var body: some View {
+        Group {
+            switch env.activeModule {
+            case .focus:
+                if let runtime = env.runtime as? FocusRuntime {
+                    FocusModuleView(runtime: runtime)
+                }
+            case .pulse:
+                if let runtime = env.runtime as? PulseRuntime {
+                    PulseModuleView(runtime: runtime)
+                }
+            case .vault:
+                if let runtime = env.runtime as? VaultRuntime {
+                    VaultModuleView(runtime: runtime)
+                }
+            }
+        }
+        .environmentObject(env.router)
+        .id(env.activeModule)
+    }
+}
