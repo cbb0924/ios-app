@@ -82,6 +82,8 @@ final class SettingsStore: ObservableObject {
         self.handleOpacity = min(max(storedOpacity, 0.45), 1)
         self.hapticsEnabled = defaults.object(forKey: Keys.haptics) as? Bool ?? true
         self.activeModuleID = ModuleID(rawValue: defaults.string(forKey: Keys.activeModule) ?? "") ?? .focus
+        // 同步触感反馈开关到全局服务（属性观察器在初始化阶段不会触发）
+        Haptics.isEnabled = hapticsEnabled
     }
 
     // MARK: - 操作

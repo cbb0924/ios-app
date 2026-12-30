@@ -84,7 +84,7 @@ final class AppEnvironment: ObservableObject {
         self.runtime = initialRuntime
 
         // 转发子对象的变更通知，保证设置 / 提示变化时界面能够刷新
-        settings.objectWillChange
+        store.objectWillChange
             .merge(with: toast.objectWillChange)
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
