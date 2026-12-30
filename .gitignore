@@ -1,6 +1,7 @@
-# macOS / IDE
+# macOS / IDE / 本地工作数据
 .DS_Store
 .idea/
+.workbuddy/
 
 # Xcode 工程由 XcodeGen 根据 project.yml 生成
 Aurora.xcodeproj/
