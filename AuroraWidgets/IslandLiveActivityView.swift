@@ -6,7 +6,7 @@ import WidgetKit
 ///
 /// 主 App 的灵动岛模块通过 `IslandLiveActivityController` 发起活动，
 /// 这里负责渲染真实灵动岛的展开态、紧凑态、最小态以及锁屏 / 通知中心卡片。
-/// 网速 / 内存读数与自定义图标缩略图都随活动状态传入，并注入到视图环境中。
+/// 网速 / 内存读数、自定义图标缩略图、图标大小设置都随活动状态传入，并注入到视图环境中。
 struct IslandLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: IslandActivityAttributes.self) { context in
@@ -14,27 +14,32 @@ struct IslandLiveActivityWidget: Widget {
                 spec: context.state.spec,
                 date: context.state.updatedAt,
                 metrics: context.state.metrics ?? IslandSystemMetrics(),
-                customIcons: context.state.customIcons ?? [:]
+                customIcons: context.state.customIcons ?? [:],
+                iconSize: CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize))
             )
             .activityBackgroundTint(.clear)
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    IslandExpandedLeading(
+                    // 按胶囊布局分发：默认「图标 + 名称」，「图标在右」时改为数值信息在左
+                    IslandExpandedLeadingSlot(
                         spec: context.state.spec,
                         date: context.state.updatedAt,
                         metrics: context.state.metrics ?? IslandSystemMetrics()
                     )
                     .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
+                    .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    IslandExpandedTrailing(
+                    // 按胶囊布局分发：默认数值在右，「图标在右」时改为图标 + 名称在右
+                    IslandExpandedTrailingSlot(
                         spec: context.state.spec,
                         date: context.state.updatedAt,
                         metrics: context.state.metrics ?? IslandSystemMetrics()
                     )
                     .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
+                    .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     IslandExpandedBottom(
@@ -43,10 +48,16 @@ struct IslandLiveActivityWidget: Widget {
                         metrics: context.state.metrics ?? IslandSystemMetrics()
                     )
                     .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
+                    .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
                 }
             } compactLeading: {
-                IslandCompactLeading(spec: context.state.spec)
-                    .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
+                IslandCompactLeading(
+                    spec: context.state.spec,
+                    date: context.state.updatedAt,
+                    metrics: context.state.metrics ?? IslandSystemMetrics()
+                )
+                .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
+                .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
             } compactTrailing: {
                 IslandCompactTrailing(
                     spec: context.state.spec,
@@ -54,8 +65,10 @@ struct IslandLiveActivityWidget: Widget {
                     metrics: context.state.metrics ?? IslandSystemMetrics()
                 )
                 .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
+                .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
             } minimal: {
-                IslandCompactLeading(spec: context.state.spec, size: 15)
+                // 最小态只显示主图标，尺寸固定 15pt
+                IslandCompactIcon(spec: context.state.spec, sizeOverride: 15)
                     .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
             }
             .keylineTint(Color(hex: context.state.spec.palette.accentHex))
@@ -72,10 +85,13 @@ struct IslandLockScreenLiveView: View {
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
     /// 自定义图标缩略图（槽位名 → PNG 数据）
     var customIcons: [String: Data] = [:]
+    /// 图标尺寸设置（pt）
+    var iconSize: CGFloat = IslandIconMetrics.defaultSize
 
     var body: some View {
         IslandCardView(spec: spec, date: date, metrics: metrics)
             .environment(\.islandCustomIcons, customIcons)
+            .environment(\.islandIconSize, iconSize)
             .frame(height: 122)
             .padding(.horizontal, 4)
             .padding(.vertical, 4)

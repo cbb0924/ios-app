@@ -32,14 +32,16 @@ final class IslandLiveActivityController: ObservableObject {
     ///   - date: 当前时间（扩展据此计算日期 / 农历）
     ///   - metrics: 网速 / 内存等实时读数
     ///   - customIcons: 自定义图标缩略图（槽位名 → PNG 数据）
+    ///   - iconSize: 图标显示尺寸（pt）
     func start(
         spec: IslandComponent,
         date: Date,
         metrics: IslandSystemMetrics = IslandSystemMetrics(),
-        customIcons: [String: Data] = [:]
+        customIcons: [String: Data] = [:],
+        iconSize: Double = Double(IslandIconMetrics.defaultSize)
     ) {
         guard isSupported else { return }
-        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
+        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
 
         // 已有活动时直接更新，避免灵动岛上出现重复的卡片
         if let existing = activity {
@@ -67,10 +69,11 @@ final class IslandLiveActivityController: ObservableObject {
         spec: IslandComponent,
         date: Date,
         metrics: IslandSystemMetrics = IslandSystemMetrics(),
-        customIcons: [String: Data] = [:]
+        customIcons: [String: Data] = [:],
+        iconSize: Double = Double(IslandIconMetrics.defaultSize)
     ) {
         guard let activity else { return }
-        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
+        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
         Task { await activity.update(content) }
     }
 
@@ -83,11 +86,12 @@ final class IslandLiveActivityController: ObservableObject {
         spec: IslandComponent,
         date: Date,
         metrics: IslandSystemMetrics,
-        customIcons: [String: Data] = [:]
+        customIcons: [String: Data] = [:],
+        iconSize: Double = Double(IslandIconMetrics.defaultSize)
     ) async -> Bool {
         let activities = Activity<IslandActivityAttributes>.activities
         guard !activities.isEmpty else { return false }
-        let content = ActivityContent(state: makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
+        let content = ActivityContent(state: makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
         for activity in activities {
             await activity.update(content)
         }
@@ -104,13 +108,15 @@ final class IslandLiveActivityController: ObservableObject {
         spec: IslandComponent,
         date: Date,
         metrics: IslandSystemMetrics,
-        customIcons: [String: Data]
+        customIcons: [String: Data],
+        iconSize: Double
     ) -> IslandActivityAttributes.ContentState {
         let state = IslandActivityAttributes.ContentState(
             spec: spec,
             updatedAt: date,
             metrics: metrics,
-            customIcons: nil
+            customIcons: nil,
+            iconSize: iconSize
         )
 
         // 只挑选当前组件实际展示的图标槽位

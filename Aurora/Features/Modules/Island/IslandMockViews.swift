@@ -6,10 +6,14 @@ struct IslandMockPill: View {
     let date: Date
     /// 系统实时读数（仅网速 / 内存组件使用）
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 图标尺寸；不传时使用环境中的「灵动岛图标大小」设置
+    var iconSize: CGFloat? = nil
+
+    @Environment(\.islandIconSize) private var envIconSize
 
     var body: some View {
         HStack(spacing: 8) {
-            IslandCompactLeading(spec: spec)
+            IslandCompactLeading(spec: spec, date: date, metrics: metrics)
             Spacer(minLength: 0)
             IslandCompactTrailing(spec: spec, date: date, metrics: metrics)
         }
@@ -18,6 +22,7 @@ struct IslandMockPill: View {
         .background(Color.black, in: Capsule())
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
         .shadow(color: Color.black.opacity(0.28), radius: 10, x: 0, y: 5)
+        .environment(\.islandIconSize, iconSize ?? envIconSize)
     }
 }
 
@@ -27,13 +32,17 @@ struct IslandMockExpanded: View {
     let date: Date
     /// 系统实时读数（仅网速 / 内存组件使用）
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 图标尺寸；不传时使用环境中的「灵动岛图标大小」设置
+    var iconSize: CGFloat? = nil
+
+    @Environment(\.islandIconSize) private var envIconSize
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
-                IslandExpandedLeading(spec: spec, date: date, metrics: metrics)
+                IslandExpandedLeadingSlot(spec: spec, date: date, metrics: metrics)
                 Spacer(minLength: 6)
-                IslandExpandedTrailing(spec: spec, date: date, metrics: metrics)
+                IslandExpandedTrailingSlot(spec: spec, date: date, metrics: metrics)
             }
             IslandExpandedBottom(spec: spec, date: date, metrics: metrics)
         }
@@ -45,5 +54,6 @@ struct IslandMockExpanded: View {
                 .strokeBorder(Color.white.opacity(0.08), lineWidth: 1)
         )
         .shadow(color: Color.black.opacity(0.26), radius: 14, x: 0, y: 8)
+        .environment(\.islandIconSize, iconSize ?? envIconSize)
     }
 }

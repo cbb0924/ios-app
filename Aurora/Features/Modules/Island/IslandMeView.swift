@@ -27,6 +27,7 @@ struct IslandMeView: View {
             LaunchPreferenceSection()
             SidebarSettingSection()
             iconLibraryCard
+            iconSizeCard
             preferenceCard
             DataBackupCard(
                 module: .island,
@@ -75,6 +76,52 @@ struct IslandMeView: View {
         .buttonStyle(.plain)
         .accessibilityLabel("图标栏位")
         .accessibilityHint("进入图标管理页面，可新增、更换、重命名或删除自定义图标")
+    }
+
+    // MARK: - 图标大小
+
+    /// 灵动岛图标大小：用滑条直接调节图标在胶囊与展开态里的显示尺寸，带实时预览
+    private var iconSizeCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            SectionHeader(title: "灵动岛图标大小", subtitle: "调节图标在灵动岛胶囊与展开态里的显示尺寸")
+            AuroraCard(padding: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(theme.accent)
+                        Text("图标尺寸")
+                            .font(theme.font(.subheadline, weight: .medium))
+                            .foregroundStyle(theme.textPrimary)
+                        Spacer(minLength: 0)
+                        Text("\(Int(runtime.iconSize.rounded())) pt")
+                            .font(theme.font(.caption, weight: .semibold))
+                            .foregroundStyle(theme.accent)
+                            .monospacedDigit()
+                    }
+                    Slider(
+                        value: $runtime.iconSize,
+                        in: Double(IslandIconMetrics.minSize)...Double(IslandIconMetrics.maxSize),
+                        step: 1
+                    )
+                    .tint(theme.accent)
+                    .accessibilityLabel("灵动岛图标尺寸")
+                    if let preview = runtime.activeComponent ?? runtime.components.first {
+                        IslandMockPill(
+                            spec: preview,
+                            date: runtime.minuteNow,
+                            metrics: runtime.metrics,
+                            iconSize: CGFloat(runtime.iconSize)
+                        )
+                        .frame(maxWidth: .infinity)
+                    }
+                    Text("范围 \(Int(IslandIconMetrics.minSize))–\(Int(IslandIconMetrics.maxSize)) pt，调节后立即同步到灵动岛；尺寸过大时会被灵动岛高度裁切，建议 18–24 pt。")
+                        .font(theme.font(.caption2))
+                        .foregroundStyle(theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
     }
 
     // MARK: - 运行偏好

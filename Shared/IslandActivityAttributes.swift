@@ -20,6 +20,8 @@ struct IslandActivityAttributes: ActivityAttributes {
         /// 扩展进程无法读取主 App 的文档目录，因此通过活动状态携带，
         /// 整体状态需控制在 ActivityKit 的 4KB 限制内（由 `IslandLiveActivityController` 负责裁剪）。
         var customIcons: [String: Data]? = nil
+        /// 灵动岛图标显示尺寸（pt，可在「我的 → 灵动岛偏好」调节）；可选以兼容旧活动状态
+        var iconSize: Double? = nil
     }
 
     /// 会话名称（组件名）

@@ -1,6 +1,21 @@
 import SwiftUI
 import UIKit
 
+// MARK: - 图标尺寸环境值
+
+/// 环境值：灵动岛 / 预览中图标的显示尺寸（pt）。
+/// 主 App 在「我的 → 灵动岛偏好」调节后即时生效；实时活动扩展从 `ContentState.iconSize` 注入。
+private struct IslandIconSizeKey: EnvironmentKey {
+    static let defaultValue: CGFloat = IslandIconMetrics.defaultSize
+}
+
+extension EnvironmentValues {
+    var islandIconSize: CGFloat {
+        get { self[IslandIconSizeKey.self] }
+        set { self[IslandIconSizeKey.self] = newValue }
+    }
+}
+
 // MARK: - 图标视图
 
 /// 组件图标视图：
@@ -259,18 +274,63 @@ struct IslandCardView: View {
 
 // MARK: - 灵动岛实时活动零件（紧凑态 / 展开态）
 
-/// 紧凑态左侧图标（灵动岛胶囊左边）
-struct IslandCompactLeading: View {
+/// 紧凑态文本：固定宽度，日期等短文本不会把灵动岛胶囊撑成很长的黑条
+struct IslandCompactText: View {
     let spec: IslandComponent
-    /// 图标尺寸：紧凑态默认 18pt（原先 22pt 过大，会被灵动岛胶囊上下裁切）
-    var size: CGFloat = 18
+    let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+
+    /// 紧凑态文本固定宽度：约等于「12/31」「16:25」的自然宽度
+    static let fixedWidth: CGFloat = 44
 
     var body: some View {
-        IslandIconView(iconID: spec.leadingIcon, size: size, tint: spec.palette.accentColor)
+        Text(spec.compactTrailingText(at: date, metrics: metrics))
+            .font(.system(size: 13, weight: .bold, design: .rounded))
+            .foregroundStyle(spec.palette.accentColor)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .monospacedDigit()
+            .frame(width: Self.fixedWidth, alignment: .center)
     }
 }
 
-/// 紧凑态右侧内容（双图标组件显示右侧图标，其它类型显示简短值）
+/// 紧凑态图标：尺寸跟随环境中的「灵动岛图标大小」设置
+struct IslandCompactIcon: View {
+    let spec: IslandComponent
+    /// true 时显示副图标（双图标组件的右侧图标）
+    var usesTrailingIcon: Bool = false
+    /// 显式指定尺寸（例如最小态固定 15pt）；nil 时取环境设置
+    var sizeOverride: CGFloat? = nil
+
+    @Environment(\.islandIconSize) private var iconSize
+
+    var body: some View {
+        IslandIconView(
+            iconID: usesTrailingIcon ? spec.trailingIcon : spec.leadingIcon,
+            size: sizeOverride ?? iconSize,
+            tint: spec.palette.accentColor
+        )
+    }
+}
+
+/// 紧凑态左侧：默认显示组件图标；「图标在右」布局时显示文字信息
+struct IslandCompactLeading: View {
+    let spec: IslandComponent
+    let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+
+    var body: some View {
+        if spec.isIconTrailing {
+            IslandCompactText(spec: spec, date: date, metrics: metrics)
+        } else {
+            IslandCompactIcon(spec: spec)
+        }
+    }
+}
+
+/// 紧凑态右侧：默认显示简短文本；「图标在右」布局时显示图标
 struct IslandCompactTrailing: View {
     let spec: IslandComponent
     let date: Date
@@ -278,19 +338,12 @@ struct IslandCompactTrailing: View {
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        Group {
-            if spec.kind == .icons {
-                IslandIconView(iconID: spec.trailingIcon, size: 18, tint: spec.palette.accentColor)
-            } else {
-                Text(spec.compactTrailingText(at: date, metrics: metrics))
-                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                    .foregroundStyle(spec.palette.accentColor)
-                    .lineLimit(1)
-                    .monospacedDigit()
-                    // iOS 27 竖屏灵动岛紧凑态宽度弹性伸缩：必须固定为内容自然宽度，
-                    // 否则文本会吃满可用宽度，把灵动岛撑成一条很长的黑条
-                    .fixedSize(horizontal: true, vertical: false)
-            }
+        if spec.isIconTrailing {
+            IslandCompactIcon(spec: spec)
+        } else if spec.kind == .icons {
+            IslandCompactIcon(spec: spec, usesTrailingIcon: true)
+        } else {
+            IslandCompactText(spec: spec, date: date, metrics: metrics)
         }
     }
 }
@@ -302,38 +355,42 @@ struct IslandExpandedLeading: View {
     /// 系统实时读数（仅网速 / 内存组件使用）
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
+    /// 图标大小设置（默认 18pt → 图标 21pt、圆底 34pt）
+    @Environment(\.islandIconSize) private var iconSize
+
     var body: some View {
         let info = spec.renderInfo(at: date, metrics: metrics)
         return HStack(spacing: 8) {
             ZStack {
                 Circle()
                     .fill(spec.palette.accentColor.opacity(0.22))
-                    .frame(width: 34, height: 34)
-                IslandIconView(iconID: spec.leadingIcon, size: 21, tint: spec.palette.accentColor)
+                    .frame(width: iconSize + 16, height: iconSize + 16)
+                IslandIconView(iconID: spec.leadingIcon, size: iconSize + 3, tint: spec.palette.accentColor)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(spec.name.isEmpty ? spec.kind.title : spec.name)
                     .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text(subtitleLine(info: info))
+                Text(islandExpandedSubtitle(spec: spec, info: info))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.white.opacity(0.64))
                     .lineLimit(1)
             }
         }
     }
+}
 
-    private func subtitleLine(info: IslandRenderInfo) -> String {
-        // 网速 / 内存：副标题直接展示读数说明（上行速率 / 总内存与已用）
-        if spec.kind.usesSystemMetrics {
-            return info.secondary
-        }
-        if let badge = info.badge {
-            return "\(info.lunarText) · \(badge)"
-        }
-        return "\(info.monthDayText) \(info.weekdayShort) · \(info.lunarText)"
+/// 展开态图标块副标题：系统读数 / 节日角标 / 日期与农历
+private func islandExpandedSubtitle(spec: IslandComponent, info: IslandRenderInfo) -> String {
+    // 网速 / 内存：副标题直接展示读数说明（上行速率 / 总内存与已用）
+    if spec.kind.usesSystemMetrics {
+        return info.secondary
     }
+    if let badge = info.badge {
+        return "\(info.lunarText) · \(badge)"
+    }
+    return "\(info.monthDayText) \(info.weekdayShort) · \(info.lunarText)"
 }
 
 /// 展开态右侧：核心数值（日历显示大号日，双图标显示右侧图标，其它显示简短值）
@@ -342,10 +399,14 @@ struct IslandExpandedTrailing: View {
     let date: Date
     /// 系统实时读数（仅网速 / 内存组件使用）
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 对齐方式：默认靠右；「图标在右」布局时放到左侧区域，使用 .leading
+    var alignment: HorizontalAlignment = .trailing
+
+    @Environment(\.islandIconSize) private var iconSize
 
     var body: some View {
         let info = spec.renderInfo(at: date, metrics: metrics)
-        return VStack(alignment: .trailing, spacing: 2) {
+        return VStack(alignment: alignment, spacing: 2) {
             if spec.kind == .calendar {
                 Text(info.dayNumber)
                     .font(.system(size: 24, weight: .heavy, design: .rounded))
@@ -355,9 +416,9 @@ struct IslandExpandedTrailing: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.white.opacity(0.64))
             } else if spec.kind == .icons {
-                IslandIconView(iconID: spec.trailingIcon, size: 22, tint: spec.palette.accentColor)
+                IslandIconView(iconID: spec.trailingIcon, size: iconSize + 4, tint: spec.palette.accentColor)
             } else {
-                Text(spec.compactTrailingText(at: date, metrics: metrics))
+                Text(expandedValueText(info: info))
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(spec.palette.accentColor)
                     .lineLimit(1)
@@ -375,6 +436,78 @@ struct IslandExpandedTrailing: View {
                         .lineLimit(1)
                 }
             }
+        }
+    }
+
+    /// 展开态数值文案：日期 / 时钟过长时回退为月日，其余直接用主文案
+    private func expandedValueText(info: IslandRenderInfo) -> String {
+        if spec.kind == .date || spec.kind == .clock {
+            return info.primary.count > 8 ? info.monthDayText : info.primary
+        }
+        return info.primary
+    }
+}
+
+/// 展开态右侧图标块（「图标在右」布局）：组件名 + 图标，整体右对齐
+struct IslandExpandedReversedTrailing: View {
+    let spec: IslandComponent
+    let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+
+    @Environment(\.islandIconSize) private var iconSize
+
+    var body: some View {
+        let info = spec.renderInfo(at: date, metrics: metrics)
+        HStack(spacing: 8) {
+            VStack(alignment: .trailing, spacing: 1) {
+                Text(spec.name.isEmpty ? spec.kind.title : spec.name)
+                    .font(.system(size: 14, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Text(islandExpandedSubtitle(spec: spec, info: info))
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.64))
+                    .lineLimit(1)
+            }
+            ZStack {
+                Circle()
+                    .fill(spec.palette.accentColor.opacity(0.22))
+                    .frame(width: iconSize + 16, height: iconSize + 16)
+                IslandIconView(iconID: spec.leadingIcon, size: iconSize + 3, tint: spec.palette.accentColor)
+            }
+        }
+    }
+}
+
+/// 展开态左侧区域：按组件布局自动分发（默认图标 + 名称；「图标在右」时显示数值信息）
+struct IslandExpandedLeadingSlot: View {
+    let spec: IslandComponent
+    let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+
+    var body: some View {
+        if spec.isIconTrailing {
+            IslandExpandedTrailing(spec: spec, date: date, metrics: metrics, alignment: .leading)
+        } else {
+            IslandExpandedLeading(spec: spec, date: date, metrics: metrics)
+        }
+    }
+}
+
+/// 展开态右侧区域：按组件布局自动分发（默认数值信息；「图标在右」时显示组件名 + 图标）
+struct IslandExpandedTrailingSlot: View {
+    let spec: IslandComponent
+    let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+
+    var body: some View {
+        if spec.isIconTrailing {
+            IslandExpandedReversedTrailing(spec: spec, date: date, metrics: metrics)
+        } else {
+            IslandExpandedTrailing(spec: spec, date: date, metrics: metrics)
         }
     }
 }

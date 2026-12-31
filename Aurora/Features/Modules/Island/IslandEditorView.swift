@@ -113,6 +113,18 @@ struct IslandEditorView: View {
                         }
                     }
                 }
+                if draft.kind != .icons {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("胶囊布局")
+                            .font(theme.font(.caption, weight: .semibold))
+                            .foregroundStyle(theme.textSecondary)
+                        HStack(spacing: 8) {
+                            ForEach(IslandCapsuleLayout.allCases) { layout in
+                                layoutButton(layout)
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -142,6 +154,40 @@ struct IslandEditorView: View {
             )
             .overlay(
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(selected ? theme.accent.opacity(0.5) : theme.cardBorder, lineWidth: 1)
+            )
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// 胶囊布局选项：图标在左（默认）或图标在右（文字信息在左）
+    private func layoutButton(_ layout: IslandCapsuleLayout) -> some View {
+        let selected = (draft.capsuleLayout ?? .iconLeading) == layout
+        return Button {
+            Haptics.selection()
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                draft.capsuleLayout = layout
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(layout.title)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(selected ? theme.accent : theme.textPrimary)
+                Text(layout.detail)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(selected ? theme.accent.opacity(0.85) : theme.textTertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(
+                (selected ? theme.accent.opacity(0.12) : theme.track.opacity(0.45)),
+                in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(selected ? theme.accent.opacity(0.5) : theme.cardBorder, lineWidth: 1)
             )
         }

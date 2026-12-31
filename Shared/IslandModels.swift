@@ -314,6 +314,43 @@ enum IslandIconCatalog {
     }
 }
 
+// MARK: - 胶囊布局 / 图标尺寸
+
+/// 灵动岛胶囊内的图文排列方式。
+enum IslandCapsuleLayout: String, Codable, CaseIterable, Identifiable {
+    /// 图标在左、文字在右（默认）
+    case iconLeading
+    /// 文字信息在左、图标在右
+    case iconTrailing
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .iconLeading: return "图标在左"
+        case .iconTrailing: return "图标在右"
+        }
+    }
+
+    /// 简短说明（附在选项下方）
+    var detail: String {
+        switch self {
+        case .iconLeading: return "图标在左 · 文字在右"
+        case .iconTrailing: return "文字在左 · 图标在右"
+        }
+    }
+}
+
+/// 灵动岛内图标大小的可调范围与默认值（「我的 → 灵动岛偏好」中设置）
+enum IslandIconMetrics {
+    /// 最小图标尺寸（pt）
+    static let minSize: CGFloat = 14
+    /// 最大图标尺寸（pt）
+    static let maxSize: CGFloat = 26
+    /// 默认紧凑态图标尺寸（pt）
+    static let defaultSize: CGFloat = 18
+}
+
 // MARK: - 组件模型
 
 /// 用户自定义的灵动岛 / 组件卡片配置。
@@ -342,6 +379,13 @@ struct IslandComponent: Identifiable, Codable, Hashable {
     var isPinned: Bool = false
     /// 创建时间
     var createdAt: Date = Date()
+    /// 胶囊布局（可选以兼容旧数据；nil 视作「图标在左」）
+    var capsuleLayout: IslandCapsuleLayout? = nil
+
+    /// 是否采用「文字在左、图标在右」的胶囊布局（双图标组件没有文字信息，始终不反向）
+    var isIconTrailing: Bool {
+        capsuleLayout == .iconTrailing && kind != .icons
+    }
 
     /// 首次进入模块时预置的示例组件（可自由编辑 / 删除）
     static var templates: [IslandComponent] {
@@ -587,19 +631,35 @@ extension IslandComponent {
             return info.lunarText
         case .countdown:
             return info.primary.replacingOccurrences(of: " ", with: "")
-        case .date, .clock:
-            // 过长的日期只取月日，避免灵动岛胶囊里被截断
-            if info.primary.count > 8 {
-                return info.monthDayText
+        case .date:
+            // 紧凑态用最短的等价表述，避免长日期撑宽灵动岛胶囊
+            switch dateFormat {
+            case .weekday:
+                return info.weekdayShort
+            case .timeHM, .timeHMS:
+                return info.primary
+            case .monthDayTime:
+                return "\(Self.compactMonthDay(at: date)) \(IslandDateFormat.timeHM.text(for: date))"
+            case .fullDate, .monthDayWeekday, .yearMonthDay, .monthDay:
+                return Self.compactMonthDay(at: date)
             }
-            return info.primary
+        case .clock:
+            // 时钟紧凑态只显示到分钟
+            return IslandDateFormat.timeHM.text(for: date)
         case .text:
-            return info.primary
+            // 自定义文字最多显示 4 个字，避免长标题撑宽胶囊
+            return String(info.primary.prefix(4))
         case .network:
             return metrics.hasNetworkSample ? IslandMetricsFormat.compactSpeed(metrics.downloadBytesPerSecond) : "—"
         case .memory:
             return metrics.hasMemoryData ? IslandMetricsFormat.compactMemory(metrics.availableMemoryBytes) : "—"
         }
+    }
+
+    /// 紧凑态月日短格式，例如「12/31」
+    private static func compactMonthDay(at date: Date) -> String {
+        let gregorian = Self.gregorian
+        return "\(gregorian.component(.month, from: date))/\(gregorian.component(.day, from: date))"
     }
 
     /// 实时活动状态刷新用的指纹：文案变化时才更新 ActivityKit 状态，减少无意义刷新

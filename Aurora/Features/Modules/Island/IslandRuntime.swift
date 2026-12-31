@@ -8,6 +8,8 @@ struct IslandBackup: Codable {
     var components: [IslandComponent] = []
     var activeComponentID: UUID? = nil
     var liveActivityEnabled: Bool = true
+    /// 灵动岛图标显示尺寸（pt）；可选以兼容旧备份
+    var iconSize: Double? = nil
 }
 
 /// 灵动岛组件模块运行时。
@@ -43,6 +45,15 @@ final class IslandRuntime: BaseModuleRuntime {
         didSet {
             guard !isRestoring else { return }
             syncLiveActivity()
+            persist()
+        }
+    }
+
+    /// 灵动岛内图标的显示尺寸（pt），可在「我的 → 灵动岛偏好」中用滑条调节
+    @Published var iconSize: Double = Double(IslandIconMetrics.defaultSize) {
+        didSet {
+            guard !isRestoring else { return }
+            refreshLiveActivityIfNeeded()
             persist()
         }
     }
@@ -103,6 +114,7 @@ final class IslandRuntime: BaseModuleRuntime {
             self.components = stored.components
             self.activeComponentID = stored.activeComponentID
             self.liveActivityEnabled = stored.liveActivityEnabled
+            self.iconSize = stored.iconSize ?? Double(IslandIconMetrics.defaultSize)
         } else {
             // 首次进入时放入示例组件，可自由编辑、复制或删除
             self.components = IslandComponent.templates
@@ -196,7 +208,7 @@ final class IslandRuntime: BaseModuleRuntime {
         let fingerprint = comp.liveFingerprint(at: date, metrics: metrics)
         guard fingerprint != lastLiveFingerprint else { return }
         lastLiveFingerprint = fingerprint
-        islandLive.update(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp))
+        islandLive.update(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
     }
 
     /// 根据当前生效组件与开关状态同步实时活动
@@ -205,7 +217,7 @@ final class IslandRuntime: BaseModuleRuntime {
         if liveActivityEnabled, let comp = activeComponent {
             let date = Date()
             lastLiveFingerprint = comp.liveFingerprint(at: date, metrics: metrics)
-            islandLive.start(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp))
+            islandLive.start(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
             // 网速 / 内存组件登记系统后台刷新任务，退到后台后由系统择机唤醒更新
             if comp.kind.usesSystemMetrics {
                 IslandBackgroundRefresh.schedule()
@@ -223,7 +235,7 @@ final class IslandRuntime: BaseModuleRuntime {
         guard liveActivityEnabled, let comp = activeComponent else { return }
         let date = Date()
         lastLiveFingerprint = comp.liveFingerprint(at: date, metrics: metrics)
-        islandLive.update(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp))
+        islandLive.update(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
     }
 
     // MARK: - 组件操作
@@ -420,7 +432,8 @@ final class IslandRuntime: BaseModuleRuntime {
         IslandBackup(
             components: components,
             activeComponentID: activeComponentID,
-            liveActivityEnabled: liveActivityEnabled
+            liveActivityEnabled: liveActivityEnabled,
+            iconSize: iconSize
         )
     }
 
@@ -446,6 +459,7 @@ final class IslandRuntime: BaseModuleRuntime {
             activeComponentID = payload.components.first?.id
         }
         liveActivityEnabled = payload.liveActivityEnabled
+        iconSize = payload.iconSize ?? Double(IslandIconMetrics.defaultSize)
         isRestoring = false
         syncLiveActivity()
         persist()

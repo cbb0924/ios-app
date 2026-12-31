@@ -55,6 +55,8 @@ struct IslandModuleView: View {
         .environment(\.auroraTheme, theme)
         // 注入全部已上传的自定义图标，供本模块全部界面（预览 / 工坊 / 编辑器）显示
         .environment(\.islandCustomIcons, runtime.customIcons)
+        // 注入图标大小设置，模块内所有预览按当前设置尺寸渲染
+        .environment(\.islandIconSize, CGFloat(runtime.iconSize))
         .tint(theme.accent)
         .sheet(item: $editorMode) { mode in
             switch mode {
@@ -62,10 +64,12 @@ struct IslandModuleView: View {
                 IslandEditorView(runtime: runtime, component: nil, onSave: { runtime.add($0) })
                     .environment(\.auroraTheme, theme)
                     .environment(\.islandCustomIcons, runtime.customIcons)
+                    .environment(\.islandIconSize, CGFloat(runtime.iconSize))
             case .edit(let component):
                 IslandEditorView(runtime: runtime, component: component, onSave: { runtime.update($0) })
                     .environment(\.auroraTheme, theme)
                     .environment(\.islandCustomIcons, runtime.customIcons)
+                    .environment(\.islandIconSize, CGFloat(runtime.iconSize))
             }
         }
     }

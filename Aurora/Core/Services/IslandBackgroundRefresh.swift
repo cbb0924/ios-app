@@ -100,7 +100,8 @@ enum IslandBackgroundRefresh {
             spec: component,
             date: Date(),
             metrics: metrics,
-            customIcons: payload
+            customIcons: payload,
+            iconSize: stored.iconSize ?? Double(IslandIconMetrics.defaultSize)
         )
     }
 }
