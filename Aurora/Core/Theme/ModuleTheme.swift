@@ -162,12 +162,43 @@ extension ModuleTheme {
         tabBarStyle: .docked
     )
 
+    /// 灵动岛 Island：奶油粉绿、柔和可爱的组件工坊风格
+    static let island = ModuleTheme(
+        id: .island,
+        isDark: false,
+        accent: Color(hex: 0xF2608E),
+        accentSecondary: Color(hex: 0x36C3AA),
+        onAccent: .white,
+        backgroundTop: Color(hex: 0xFFFAF0),
+        backgroundBottom: Color(hex: 0xFFEEF2),
+        orbA: Color(hex: 0xFFD3A8, alpha: 0.5),
+        orbB: Color(hex: 0xB7F0E4, alpha: 0.5),
+        orbC: Color(hex: 0xFFC3D8, alpha: 0.45),
+        cardFill: Color(hex: 0xFFFFFC),
+        cardBorder: Color(hex: 0xF7E3E6),
+        textPrimary: Color(hex: 0x2B2230),
+        textSecondary: Color(hex: 0x6E6173),
+        textTertiary: Color(hex: 0xA79AA8),
+        track: Color(hex: 0xF6E7EA),
+        success: Color(hex: 0x2BB673),
+        warning: Color(hex: 0xF5A524),
+        danger: Color(hex: 0xEF4B5B),
+        tabBarFill: Color(hex: 0xFFFFFC),
+        panelFill: Color(hex: 0xFFFFFC),
+        cornerRadius: 24,
+        shadowColor: Color(hex: 0xF2608E, alpha: 0.14),
+        shadowRadius: 18,
+        fontDesign: .rounded,
+        tabBarStyle: .floating
+    )
+
     /// 根据模块标识取主题
     static func theme(for module: ModuleID) -> ModuleTheme {
         switch module {
         case .focus: return .focus
         case .pulse: return .pulse
         case .vault: return .vault
+        case .island: return .island
         }
     }
 }

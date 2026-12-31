@@ -62,7 +62,9 @@ struct PulseWidgetView: View {
 
     var body: some View {
         Group {
-            if family == .systemMedium {
+            if family == .systemLarge {
+                largeView
+            } else if family == .systemMedium {
                 mediumView
             } else {
                 smallView
@@ -172,6 +174,87 @@ struct PulseWidgetView: View {
             WidgetBar(value: value, colors: [accent, accent2], track: track, height: 5)
         }
     }
+
+    // MARK: - 大号
+
+    private var largeView: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(LinearGradient(colors: [accent, accent2], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 32, height: 32)
+                    Image(systemName: "bolt.heart.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Color(hex: 0x06110A))
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("律动 · Pulse")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(textSecondary)
+                    Text("今日运动概览")
+                        .font(.system(size: 15, weight: .bold, design: .rounded))
+                        .foregroundStyle(textPrimary)
+                }
+                Spacer(minLength: 0)
+                HStack(spacing: 4) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(Color(hex: 0xFF5C7A))
+                    Text("\(entry.heartRate) BPM")
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundStyle(textPrimary)
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Color.white.opacity(0.08), in: Capsule())
+            }
+
+            HStack(spacing: 14) {
+                largeRing(title: "活动", value: entry.moveGoal)
+                largeRing(title: "训练", value: entry.exerciseGoal)
+                largeRing(title: "站立", value: entry.standGoal)
+                Spacer(minLength: 0)
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    Text("心率曲线")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(textSecondary)
+                    Spacer(minLength: 0)
+                    Text("平均 \(entry.average) BPM")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .foregroundStyle(accent)
+                }
+                WidgetSparkline(values: entry.samples, colors: [accent, accent2])
+                    .frame(height: 46)
+            }
+
+            Spacer(minLength: 0)
+
+            VStack(spacing: 8) {
+                goalRow(title: "活动", value: entry.moveGoal)
+                goalRow(title: "训练", value: entry.exerciseGoal)
+                goalRow(title: "站立", value: entry.standGoal)
+            }
+        }
+    }
+
+    private func largeRing(title: String, value: Double) -> some View {
+        VStack(spacing: 6) {
+            ZStack {
+                WidgetRing(progress: value, colors: [accent, accent2], track: track, lineWidth: 7)
+                Text("\(Int(value * 100))%")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundStyle(textPrimary)
+            }
+            .frame(width: 68, height: 68)
+            Text(title)
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(textSecondary)
+        }
+    }
 }
 
 /// 律动桌面小组件
@@ -181,7 +264,7 @@ struct PulseWidget: Widget {
             PulseWidgetView(entry: entry)
         }
         .configurationDisplayName("律动 · 心率与圆环")
-        .description("在桌面查看实时心率曲线与今日活动圆环进度。")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("在桌面查看实时心率曲线与今日活动圆环进度，支持小号 / 中号 / 大号。")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

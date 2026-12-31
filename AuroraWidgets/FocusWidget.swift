@@ -54,7 +54,9 @@ struct FocusWidgetView: View {
 
     var body: some View {
         Group {
-            if family == .systemMedium {
+            if family == .systemLarge {
+                largeView
+            } else if family == .systemMedium {
                 mediumView
             } else {
                 smallView
@@ -158,6 +160,89 @@ struct FocusWidgetView: View {
             Spacer(minLength: 0)
         }
     }
+
+    // MARK: - 大号
+
+    private var largeView: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(LinearGradient(colors: [accent, accent2], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 34, height: 34)
+                    Image(systemName: "timer")
+                        .font(.system(size: 15, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("专注 · Focus")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(textSecondary)
+                    Text("今日专注进度")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundStyle(textPrimary)
+                }
+                Spacer(minLength: 0)
+                Text("\(Int(entry.goalProgress * 100))%")
+                    .font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundStyle(accent)
+            }
+
+            HStack(alignment: .center, spacing: 18) {
+                ZStack {
+                    WidgetRing(progress: entry.goalProgress, colors: [accent, accent2], track: track, lineWidth: 10)
+                    VStack(spacing: 0) {
+                        Text("\(entry.minutesToday)")
+                            .font(.system(size: 26, weight: .bold, design: .rounded))
+                            .foregroundStyle(textPrimary)
+                        Text("分钟")
+                            .font(.system(size: 10, weight: .medium))
+                            .foregroundStyle(textTertiary)
+                    }
+                }
+                .frame(width: 108, height: 108)
+
+                VStack(alignment: .leading, spacing: 8) {
+                    largeStatRow(title: "已完成番茄", value: "\(entry.sessions) 个")
+                    largeStatRow(title: "今日目标", value: "180 分钟")
+                    largeStatRow(title: "距离目标", value: "\(max(0, 180 - entry.minutesToday)) 分钟")
+                    HStack(spacing: 5) {
+                        Image(systemName: "checklist")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(accent)
+                        Text("下一项：\(entry.nextTask)")
+                            .font(.system(size: 11, weight: .medium))
+                            .foregroundStyle(textSecondary)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 6)
+                    .background(Color.white.opacity(0.85), in: Capsule())
+                }
+            }
+
+            Spacer(minLength: 0)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("目标达成度")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(textTertiary)
+                WidgetBar(value: entry.goalProgress, colors: [accent, accent2], track: track, height: 7)
+            }
+        }
+    }
+
+    private func largeStatRow(title: String, value: String) -> some View {
+        HStack {
+            Text(title)
+                .font(.system(size: 11, weight: .medium))
+                .foregroundStyle(textSecondary)
+            Spacer(minLength: 0)
+            Text(value)
+                .font(.system(size: 12, weight: .bold, design: .rounded))
+                .foregroundStyle(textPrimary)
+        }
+    }
 }
 
 /// 专注桌面小组件
@@ -167,7 +252,7 @@ struct FocusWidget: Widget {
             FocusWidgetView(entry: entry)
         }
         .configurationDisplayName("专注 · 今日进度")
-        .description("在桌面查看今日专注时长、番茄数量与下一项任务。")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("在桌面查看今日专注时长、番茄数量与下一项任务，支持小号 / 中号 / 大号。")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }

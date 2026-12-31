@@ -28,6 +28,7 @@ struct PillSelector: View {
                 .font(theme.font(.subheadline, weight: .semibold))
                 .foregroundStyle(isSelected ? theme.onAccent : theme.textSecondary)
                 .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 9)
                 .background {

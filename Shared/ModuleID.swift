@@ -8,6 +8,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     case focus
     case pulse
     case vault
+    case island
 
     var id: String { rawValue }
 
@@ -17,6 +18,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .focus: return "专注"
         case .pulse: return "律动"
         case .vault: return "账本"
+        case .island: return "灵动岛"
         }
     }
 
@@ -26,6 +28,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .focus: return "Focus"
         case .pulse: return "Pulse"
         case .vault: return "Vault"
+        case .island: return "Island"
         }
     }
 
@@ -35,6 +38,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .focus: return "轻盈极简的专注空间"
         case .pulse: return "暗夜霓虹的运动仪表"
         case .vault: return "温润典雅的个人账本"
+        case .island: return "自由定制的灵动岛组件工坊"
         }
     }
 
@@ -44,6 +48,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .focus: return "timer"
         case .pulse: return "bolt.heart.fill"
         case .vault: return "banknote.fill"
+        case .island: return "capsule.portrait.fill"
         }
     }
 
@@ -53,6 +58,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .focus: return 0x5B5BF6
         case .pulse: return 0xB6FF3B
         case .vault: return 0xAA7A2F
+        case .island: return 0xF2608E
         }
     }
 
@@ -62,6 +68,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .focus: return 0x9B7BFF
         case .pulse: return 0x2EE6C5
         case .vault: return 0x7E5D25
+        case .island: return 0x36C3AA
         }
     }
 
@@ -71,6 +78,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .focus: return 0xFFFFFF
         case .pulse: return 0x06110A
         case .vault: return 0xFFFFFF
+        case .island: return 0xFFFFFF
         }
     }
 
@@ -83,6 +91,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .focus: return [.focusHome, .focusTasks, .focusMe]
         case .pulse: return [.pulseDashboard, .pulseWorkouts, .pulseMe]
         case .vault: return [.vaultAssets, .vaultLedger, .vaultMe]
+        case .island: return [.islandStudio, .islandPreview, .islandMe]
         }
     }
 }

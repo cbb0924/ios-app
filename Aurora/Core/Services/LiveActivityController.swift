@@ -106,5 +106,7 @@ final class LiveActivityController: ObservableObject {
         for activity in Activity<AuroraActivityAttributes>.activities {
             Task { await activity.end(nil, dismissalPolicy: .immediate) }
         }
+        // 同时清理灵动岛组件模块遗留的实时活动
+        IslandLiveActivityController.endAllStale()
     }
 }

@@ -14,6 +14,10 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
     case vaultAssets
     case vaultLedger
     case vaultMe
+    // 灵动岛组件模块
+    case islandStudio
+    case islandPreview
+    case islandMe
 
     var id: String { rawValue }
 
@@ -29,6 +33,9 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
         case .vaultAssets: return "资产"
         case .vaultLedger: return "账单"
         case .vaultMe: return "我的"
+        case .islandStudio: return "工坊"
+        case .islandPreview: return "预览"
+        case .islandMe: return "我的"
         }
     }
 
@@ -44,6 +51,9 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
         case .vaultAssets: return "creditcard.fill"
         case .vaultLedger: return "doc.text.fill"
         case .vaultMe: return "person.fill"
+        case .islandStudio: return "square.grid.2x2.fill"
+        case .islandPreview: return "eye.fill"
+        case .islandMe: return "person.fill"
         }
     }
 }

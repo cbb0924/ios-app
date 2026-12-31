@@ -22,6 +22,10 @@ struct ModuleContainerView: View {
                 if let runtime = env.runtime as? VaultRuntime {
                     VaultModuleView(runtime: runtime)
                 }
+            case .island:
+                if let runtime = env.runtime as? IslandRuntime {
+                    IslandModuleView(runtime: runtime)
+                }
             }
         }
         .environmentObject(env.router)

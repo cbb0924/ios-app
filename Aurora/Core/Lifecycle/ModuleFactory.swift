@@ -11,6 +11,8 @@ enum ModuleFactory {
             return PulseRuntime()
         case .vault:
             return VaultRuntime()
+        case .island:
+            return IslandRuntime()
         }
     }
 }

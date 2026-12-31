@@ -54,7 +54,9 @@ struct VaultWidgetView: View {
 
     var body: some View {
         Group {
-            if family == .systemMedium {
+            if family == .systemLarge {
+                largeView
+            } else if family == .systemMedium {
                 mediumView
             } else {
                 smallView
@@ -168,6 +170,78 @@ struct VaultWidgetView: View {
         let text = formatter.string(from: NSNumber(value: value)) ?? String(format: "%.2f", value)
         return "¥\(text)"
     }
+
+    // MARK: - 大号
+
+    private var largeView: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                ZStack {
+                    Circle()
+                        .fill(LinearGradient(colors: [accent, accent2], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .frame(width: 32, height: 32)
+                    Image(systemName: "banknote.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(.white)
+                }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("账本 · Vault")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(textSecondary)
+                    Text("资产与月度概览")
+                        .font(.system(size: 15, weight: .bold, design: .serif))
+                        .foregroundStyle(textPrimary)
+                }
+                Spacer(minLength: 0)
+                Text("近 6 个月支出")
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(textTertiary)
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text("总资产（元）")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(textSecondary)
+                Text(formatFull(entry.totalAssets))
+                    .font(.system(size: 30, weight: .bold, design: .serif))
+                    .foregroundStyle(textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("本月支出")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(textSecondary)
+                    Text("¥\(Int(entry.monthExpense))")
+                        .font(.system(size: 19, weight: .bold, design: .serif))
+                        .foregroundStyle(textPrimary)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .trailing, spacing: 3) {
+                    Text("本月预算已用")
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(textSecondary)
+                    Text("\(Int(entry.budgetProgress * 100))%")
+                        .font(.system(size: 19, weight: .bold, design: .rounded))
+                        .foregroundStyle(accent)
+                }
+            }
+
+            WidgetBar(value: entry.budgetProgress, colors: [accent, accent2], track: track, height: 6)
+
+            Spacer(minLength: 0)
+
+            WidgetColumns(
+                values: entry.monthlySpend,
+                labels: ["3", "4", "5", "6", "7", "8"],
+                highlight: accent,
+                normal: accent.opacity(0.22),
+                labelColor: textTertiary
+            )
+        }
+    }
 }
 
 /// 一行文字说明（左侧标题、右侧数值）
@@ -197,7 +271,7 @@ struct VaultWidget: Widget {
             VaultWidgetView(entry: entry)
         }
         .configurationDisplayName("账本 · 资产与预算")
-        .description("在桌面查看总资产、本月支出、预算进度与近 6 个月支出趋势。")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .description("在桌面查看总资产、本月支出、预算进度与近 6 个月支出趋势，支持小号 / 中号 / 大号。")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
