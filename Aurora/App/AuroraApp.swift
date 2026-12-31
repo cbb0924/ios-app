@@ -9,6 +9,11 @@ import SwiftUI
 struct AuroraApp: App {
     @StateObject private var env = AppEnvironment()
 
+    init() {
+        // 注册后台刷新任务：用于网速 / 内存组件的低频后台更新
+        IslandBackgroundRefresh.register()
+    }
+
     var body: some Scene {
         WindowGroup {
             RootView()

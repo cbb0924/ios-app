@@ -262,6 +262,19 @@ enum IslandPalette: String, Codable, CaseIterable, Identifiable {
 
 /// 图标槽位：`id` 同时是 `Shared/IslandAssets.xcassets` 中的图片资源名。
 /// 用户往资源目录里添加同名图片即可直接生效；图片不存在时自动回退到 SF Symbol。
+/// 用户新增的自定义图标记录（对应一张保存在本机的图片）。
+///
+/// `id` 是图标槽位名（例如 `island_custom_ab12cd34`），会写进组件配置的
+/// `leadingIcon` / `trailingIcon` 中，实时活动与桌面卡片按同一 ID 引用。
+struct IslandCustomIconRecord: Codable, Identifiable, Hashable {
+    /// 槽位名（唯一）
+    let id: String
+    /// 用户给图标起的名字
+    var name: String
+    /// 创建时间
+    var createdAt: Date
+}
+
 struct IslandIconOption: Identifiable, Hashable {
     let id: String
     let title: String
@@ -285,14 +298,19 @@ enum IslandIconCatalog {
         IslandIconOption(id: "island_leaf", title: "叶子", symbol: "leaf.fill")
     ]
 
-    /// 查询图标的回退 SF Symbol 名称
+    /// 查询图标的回退 SF Symbol 名称（自定义图标没有图片数据时回退到通用图片符号）
     static func symbol(for id: String) -> String {
-        options.first { $0.id == id }?.symbol ?? "sparkles"
+        options.first { $0.id == id }?.symbol ?? "photo.fill"
     }
 
-    /// 查询图标的中文名称
+    /// 查询图标的中文名称（自定义图标由界面从记录中读取名称）
     static func title(for id: String) -> String {
-        options.first { $0.id == id }?.title ?? "图标"
+        options.first { $0.id == id }?.title ?? "自定义图标"
+    }
+
+    /// 是否为内置默认图标
+    static func isDefault(_ id: String) -> Bool {
+        options.contains { $0.id == id }
     }
 }
 

@@ -57,6 +57,9 @@ final class IslandRuntime: BaseModuleRuntime {
     /// 用户上传的自定义图标（槽位名 → 完整尺寸 PNG 数据），供 App 内界面展示
     @Published private(set) var customIcons: [String: Data] = [:]
 
+    /// 用户新增的自定义图标记录（「我的 → 图标栏位」维护的图标列表）
+    @Published private(set) var customIconRecords: [IslandCustomIconRecord] = []
+
     /// 本模块独占的灵动岛实时活动控制器
     let islandLive = IslandLiveActivityController()
 
@@ -109,10 +112,12 @@ final class IslandRuntime: BaseModuleRuntime {
         if let active = activeComponentID, !components.contains(where: { $0.id == active }) {
             self.activeComponentID = components.first?.id
         }
-        // 读取本地上传的自定义图标
+        // 读取本地上传的自定义图标与自定义图标记录
         let storedIcons = IslandCustomIconStore.loadAll()
         self.customIcons = storedIcons.full
         self.customIconThumbnails = storedIcons.thumbnails
+        // 只保留仍有图片文件的记录，避免出现空白图标
+        self.customIconRecords = IslandCustomIconStore.loadRecords().filter { storedIcons.full[$0.id] != nil }
         isRestoring = false
     }
 
@@ -158,8 +163,9 @@ final class IslandRuntime: BaseModuleRuntime {
     }
 
     override func teardown() -> Int {
-        // 关闭模块时立即结束灵动岛活动
+        // 关闭模块时立即结束灵动岛活动，并取消后台刷新任务
         lastLiveFingerprint = ""
+        IslandBackgroundRefresh.cancel()
         return islandLive.endImmediately() ? 1 : 0
     }
 
@@ -200,8 +206,15 @@ final class IslandRuntime: BaseModuleRuntime {
             let date = Date()
             lastLiveFingerprint = comp.liveFingerprint(at: date, metrics: metrics)
             islandLive.start(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp))
+            // 网速 / 内存组件登记系统后台刷新任务，退到后台后由系统择机唤醒更新
+            if comp.kind.usesSystemMetrics {
+                IslandBackgroundRefresh.schedule()
+            } else {
+                IslandBackgroundRefresh.cancel()
+            }
         } else {
             islandLive.end()
+            IslandBackgroundRefresh.cancel()
         }
     }
 
@@ -290,24 +303,103 @@ final class IslandRuntime: BaseModuleRuntime {
 
     // MARK: - 自定义图标
 
-    /// 保存用户从相册上传的图标到指定槽位，并立即刷新界面与实时活动
-    func saveCustomIcon(slot: String, image: UIImage) {
-        guard let saved = IslandCustomIconStore.save(slot: slot, image: image) else { return }
+    /// 编辑器中可选的完整图标列表：12 个内置默认图标 + 用户新增的自定义图标
+    var iconOptions: [IslandIconOption] {
+        let customs = customIconRecords.map {
+            IslandIconOption(id: $0.id, title: $0.name, symbol: "photo.fill")
+        }
+        return IslandIconCatalog.options + customs
+    }
+
+    /// 用户新增的自定义图标数量
+    var customIconCount: Int { customIconRecords.count }
+
+    /// 某个图标被多少个组件使用（主图标与副图标都算）
+    func usageCount(forIcon iconID: String) -> Int {
+        components.filter { $0.leadingIcon == iconID || $0.trailingIcon == iconID }.count
+    }
+
+    /// 某个自定义图标的记录
+    func customIconRecord(for id: String) -> IslandCustomIconRecord? {
+        customIconRecords.first { $0.id == id }
+    }
+
+    /// 新增一个自定义图标（不会改动内置默认图标，独立保存为一个新槽位）
+    /// - Returns: 新增成功的记录；保存失败返回 nil
+    @discardableResult
+    func addCustomIcon(name: String, image: UIImage) -> IslandCustomIconRecord? {
+        let slot = IslandCustomIconStore.makeSlotID()
+        guard let saved = IslandCustomIconStore.save(slot: slot, image: image) else {
+            Haptics.notify(.error)
+            return nil
+        }
         customIcons[slot] = saved.full
         if let thumbnail = saved.thumbnail {
             customIconThumbnails[slot] = thumbnail
+        } else {
+            customIconThumbnails[slot] = nil
         }
-        refreshLiveActivityIfNeeded()
+        let record = IslandCustomIconRecord(id: slot, name: Self.normalizedIconName(name), createdAt: Date())
+        customIconRecords.append(record)
+        IslandCustomIconStore.saveRecords(customIconRecords)
         Haptics.notify(.success)
+        return record
     }
 
-    /// 移除某个槽位上传的本地图标，恢复为内置符号 / 资源目录图片
+    /// 重命名自定义图标
+    func renameCustomIcon(id: String, name: String) {
+        guard let index = customIconRecords.firstIndex(where: { $0.id == id }) else { return }
+        customIconRecords[index].name = Self.normalizedIconName(name)
+        IslandCustomIconStore.saveRecords(customIconRecords)
+        Haptics.selection()
+    }
+
+    /// 更换自定义图标的图片（保留槽位与名称，所有引用它的组件会同步更新）
+    @discardableResult
+    func replaceCustomIcon(id: String, image: UIImage) -> Bool {
+        guard customIconRecords.contains(where: { $0.id == id }) else { return false }
+        guard let saved = IslandCustomIconStore.save(slot: id, image: image) else {
+            Haptics.notify(.error)
+            return false
+        }
+        customIcons[id] = saved.full
+        customIconThumbnails[id] = saved.thumbnail
+        refreshLiveActivityIfNeeded()
+        Haptics.notify(.success)
+        return true
+    }
+
+    /// 删除自定义图标；内置默认图标与正在被组件使用的图标不允许删除
+    /// - Returns: 是否真正删除
+    @discardableResult
+    func deleteCustomIcon(id: String) -> Bool {
+        guard !IslandIconCatalog.isDefault(id) else { return false }
+        guard customIconRecords.contains(where: { $0.id == id }) else { return false }
+        guard usageCount(forIcon: id) == 0 else { return false }
+        IslandCustomIconStore.remove(slot: id)
+        customIcons[id] = nil
+        customIconThumbnails[id] = nil
+        customIconRecords.removeAll { $0.id == id }
+        IslandCustomIconStore.saveRecords(customIconRecords)
+        refreshLiveActivityIfNeeded()
+        Haptics.impact(.soft)
+        return true
+    }
+
+    /// 移除某个默认槽位上遗留的本地上传图片，恢复为内置符号 / 资源目录图片
     func removeCustomIcon(slot: String) {
         IslandCustomIconStore.remove(slot: slot)
         customIcons[slot] = nil
         customIconThumbnails[slot] = nil
         refreshLiveActivityIfNeeded()
         Haptics.impact(.light)
+    }
+
+    /// 规范化图标名称：去掉首尾空白，空名称回退为「我的图标」，最长 12 个字
+    private static func normalizedIconName(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return "我的图标" }
+        return String(trimmed.prefix(12))
     }
 
     /// 实时活动状态携带的自定义图标：只带当前组件用到的槽位，且使用小尺寸缩略图

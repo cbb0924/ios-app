@@ -1,15 +1,13 @@
-import PhotosUI
 import SwiftUI
-import UIKit
 
 /// 组件编辑器：新建或编辑一个自定义灵动岛组件，顶部实时预览。
 ///
-/// 图标部分支持从相册上传本地图片替换任意图标槽位（保存到本机并通过环境注入全部预览视图）。
+/// 图标可在「我的 → 图标栏位」新增自定义图标，这里选择使用。
 struct IslandEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.auroraTheme) private var theme
 
-    /// 灵动岛运行时（读取实时读数、保存自定义图标）
+    /// 灵动岛运行时（读取实时读数与可选图标列表）
     @ObservedObject var runtime: IslandRuntime
     /// 是否新建
     let isNew: Bool
@@ -17,10 +15,6 @@ struct IslandEditorView: View {
     let onSave: (IslandComponent) -> Void
 
     @State private var draft: IslandComponent
-    /// 正在等待相册选择的图标槽位（nil 表示未在选择）
-    @State private var uploadSlot: String?
-    /// 相册选择结果
-    @State private var pickerItem: PhotosPickerItem?
 
     init(runtime: IslandRuntime, component: IslandComponent?, onSave: @escaping (IslandComponent) -> Void) {
         let initial = component ?? IslandComponent()
@@ -79,18 +73,6 @@ struct IslandEditorView: View {
             .tint(theme.accent)
         }
         .presentationDragIndicator(.visible)
-        // 相册选择器：上传本地图标到指定槽位
-        .photosPicker(
-            isPresented: Binding(
-                get: { uploadSlot != nil },
-                set: { if !$0 { uploadSlot = nil } }
-            ),
-            selection: $pickerItem,
-            matching: .images
-        )
-        .onChange(of: pickerItem) { _, item in
-            handlePickedIcon(item)
-        }
     }
 
     // MARK: - 实时预览
@@ -179,7 +161,7 @@ struct IslandEditorView: View {
                 if draft.kind == .icons {
                     iconPicker(title: "副图标", selection: $draft.trailingIcon)
                 }
-                Text("点击图标槽位后可从相册上传本地图片替换：上传的图标保存在本机，会用于 App 内预览、灵动岛与锁屏实时活动（桌面卡片受系统扩展限制仍使用内置符号）。也可以把图片命名为槽位名放入 Shared/IslandAssets.xcassets。")
+                Text("这里可以选择内置默认图标和你在「我的 → 图标栏位」新增的自定义图标；想新增或更换自己的图标图片，请到「图标栏位」操作。")
                     .font(theme.font(.caption2))
                     .foregroundStyle(theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -194,53 +176,13 @@ struct IslandEditorView: View {
                 .foregroundStyle(theme.textSecondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    ForEach(IslandIconCatalog.options) { option in
+                    ForEach(runtime.iconOptions) { option in
                         iconButton(option, selection: selection)
                     }
                 }
                 .padding(.vertical, 2)
                 .padding(.horizontal, 1)
             }
-            uploadRow(selection: selection)
-        }
-    }
-
-    /// 当前选中槽位对应的上传 / 恢复默认按钮
-    private func uploadRow(selection: Binding<String>) -> some View {
-        let slot = selection.wrappedValue
-        let hasCustom = runtime.customIcons[slot] != nil
-        return HStack(spacing: 8) {
-            Button {
-                Haptics.selection()
-                pickerItem = nil
-                uploadSlot = slot
-            } label: {
-                Label(
-                    (hasCustom ? "更换本地图标" : "上传本地图标") + " · \(IslandIconCatalog.title(for: slot))",
-                    systemImage: "photo.badge.plus"
-                )
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(theme.accent)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .background(theme.accent.opacity(0.1), in: Capsule())
-
-            if hasCustom {
-                Button {
-                    runtime.removeCustomIcon(slot: slot)
-                } label: {
-                    Label("恢复默认", systemImage: "arrow.uturn.backward")
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(theme.textSecondary)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .background(theme.track.opacity(0.6), in: Capsule())
-            }
-            Spacer(minLength: 0)
         }
     }
 
@@ -264,21 +206,6 @@ struct IslandEditorView: View {
             }
         }
         .buttonStyle(.plain)
-    }
-
-    /// 处理相册选择结果：缩放保存并立即刷新
-    private func handlePickedIcon(_ item: PhotosPickerItem?) {
-        guard let slot = uploadSlot, let item else { return }
-        Task {
-            let data = try? await item.loadTransferable(type: Data.self)
-            await MainActor.run {
-                if let data, let image = UIImage(data: data) {
-                    runtime.saveCustomIcon(slot: slot, image: image)
-                }
-                uploadSlot = nil
-                pickerItem = nil
-            }
-        }
     }
 
     // MARK: - 文案

@@ -9,6 +9,8 @@ enum DetailTemplate: String, Hashable {
     case vaultCategory
     case vaultAccount
     case aboutModule
+    /// 灵动岛图标栏位管理页
+    case islandIconLibrary
 }
 
 /// 导航路由值（直接作为 NavigationStack 的 path 元素）
@@ -102,6 +104,16 @@ extension DetailPayload {
             title: "关于 \(module.displayName)",
             subtitle: "\(module.englishName) · \(module.tagline)",
             template: .aboutModule
+        )
+    }
+
+    /// 灵动岛图标栏位管理页（「我的 → 图标栏位」进入）
+    static func islandIconLibrary() -> DetailPayload {
+        DetailPayload(
+            id: "island-icon-library",
+            title: "图标栏位",
+            subtitle: "管理灵动岛的内置默认图标与自定义图标：默认图标不可删除，被组件使用的图标也无法删除。",
+            template: .islandIconLibrary
         )
     }
 }

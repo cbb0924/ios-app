@@ -1,23 +1,31 @@
 import UIKit
 
-/// 用户上传的自定义图标存储。
+/// 用户自定义图标存储。
 ///
 /// 图标保存在主 App 沙盒的 `Documents/IslandIcons/` 目录：
 /// - `<槽位>.png`：最长边 192 像素，用于 App 内预览、工坊与编辑器；
 /// - `<槽位>_live.png`：最长边 32 像素缩略图，由实时活动状态携带给小组件扩展
-///   （扩展进程无法访问主 App 文档目录，也不使用 App Group）。
+///   （扩展进程无法访问主 App 文档目录，也不使用 App Group）；
+/// - `icons.json`：用户新增的自定义图标记录（名称、创建时间与顺序）。
 enum IslandCustomIconStore {
 
     /// 图标目录名
     private static let folderName = "IslandIcons"
     /// 实时活动缩略图文件名后缀
     private static let liveSuffix = "_live"
+    /// 自定义图标记录文件名
+    private static let recordsFileName = "icons.json"
 
     /// 图标存放目录（不存在时会在写入前自动创建）
     private static var directoryURL: URL {
         let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
             ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
         return base.appendingPathComponent(folderName, isDirectory: true)
+    }
+
+    /// 自定义图标记录文件地址
+    private static var recordsURL: URL {
+        directoryURL.appendingPathComponent(recordsFileName)
     }
 
     /// 某个槽位对应的文件地址
@@ -43,6 +51,29 @@ enum IslandCustomIconStore {
             }
         }
         return (full, thumbnails)
+    }
+
+    /// 读取自定义图标记录（不存在或损坏时返回空数组）
+    static func loadRecords() -> [IslandCustomIconRecord] {
+        guard let data = try? Data(contentsOf: recordsURL) else { return [] }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return (try? decoder.decode([IslandCustomIconRecord].self, from: data)) ?? []
+    }
+
+    /// 保存自定义图标记录
+    static func saveRecords(_ records: [IslandCustomIconRecord]) {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        guard let data = try? encoder.encode(records) else { return }
+        try? FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+        try? data.write(to: recordsURL, options: .atomic)
+    }
+
+    /// 生成一个新的自定义图标槽位名（唯一，不会与内置图标冲突）
+    static func makeSlotID() -> String {
+        "island_custom_" + UUID().uuidString.prefix(8).lowercased()
     }
 
     // MARK: - 写入与删除

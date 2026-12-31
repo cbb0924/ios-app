@@ -50,6 +50,10 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         NSSupportsLiveActivities: true
         NSSupportsLiveActivitiesFrequentUpdates: true
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.cbb0924.aurora.island.refresh
         CFBundleURLTypes:
           - CFBundleURLName: com.cbb0924.aurora
             CFBundleURLSchemes:

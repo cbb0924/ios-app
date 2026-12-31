@@ -26,6 +26,7 @@ struct IslandMeView: View {
             ModuleSwitcherSection()
             LaunchPreferenceSection()
             SidebarSettingSection()
+            iconLibraryCard
             preferenceCard
             DataBackupCard(
                 module: .island,
@@ -36,6 +37,44 @@ struct IslandMeView: View {
             ChangelogCard()
             aboutCard
         }
+    }
+
+    // MARK: - 图标栏位入口
+
+    /// 图标栏位入口：点击进入独立的图标管理页
+    private var iconLibraryCard: some View {
+        Button {
+            Haptics.selection()
+            router.push(.islandIconLibrary())
+        } label: {
+            AuroraCard(padding: 16) {
+                HStack(spacing: 12) {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .fill(theme.accent.opacity(0.14))
+                            .frame(width: 42, height: 42)
+                        Image(systemName: "photo.stack.fill")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(theme.accent)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("图标栏位")
+                            .font(theme.font(.subheadline, weight: .semibold))
+                            .foregroundStyle(theme.textPrimary)
+                        Text("12 个默认图标 · \(runtime.customIconCount) 个我的图标")
+                            .font(theme.font(.caption))
+                            .foregroundStyle(theme.textSecondary)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(theme.textTertiary)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("图标栏位")
+        .accessibilityHint("进入图标管理页面，可新增、更换、重命名或删除自定义图标")
     }
 
     // MARK: - 运行偏好

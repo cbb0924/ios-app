@@ -44,6 +44,8 @@ struct ModuleDetailView: View {
             VaultAccountDetail(referenceID: payload.referenceID)
         case .aboutModule:
             AboutModuleDetail()
+        case .islandIconLibrary:
+            IslandIconLibraryHost()
         }
     }
 }

@@ -39,7 +39,7 @@ final class IslandLiveActivityController: ObservableObject {
         customIcons: [String: Data] = [:]
     ) {
         guard isSupported else { return }
-        let content = ActivityContent(state: makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
+        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
 
         // 已有活动时直接更新，避免灵动岛上出现重复的卡片
         if let existing = activity {
@@ -70,14 +70,34 @@ final class IslandLiveActivityController: ObservableObject {
         customIcons: [String: Data] = [:]
     ) {
         guard let activity else { return }
-        let content = ActivityContent(state: makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
+        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
         Task { await activity.update(content) }
+    }
+
+    // MARK: - 后台刷新
+
+    /// 后台刷新：把最新读数更新到当前所有正在显示的组件实时活动上（不需要持有活动实例）
+    /// - Returns: 是否找到了可更新的活动
+    @discardableResult
+    static func updateAllActive(
+        spec: IslandComponent,
+        date: Date,
+        metrics: IslandSystemMetrics,
+        customIcons: [String: Data] = [:]
+    ) async -> Bool {
+        let activities = Activity<IslandActivityAttributes>.activities
+        guard !activities.isEmpty else { return false }
+        let content = ActivityContent(state: makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
+        for activity in activities {
+            await activity.update(content)
+        }
+        return true
     }
 
     // MARK: - 状态组装
 
     /// 组装随活动下发的状态；自定义图标只带当前组件用到的槽位，并在超出体积预算时逐级降级
-    private func makeState(
+    private static func makeState(
         spec: IslandComponent,
         date: Date,
         metrics: IslandSystemMetrics,
