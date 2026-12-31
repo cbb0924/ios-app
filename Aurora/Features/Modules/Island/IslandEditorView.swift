@@ -280,6 +280,12 @@ struct IslandEditorView: View {
                         formatButton(format)
                     }
                 }
+                if draft.kind == .clock || draft.usesLiveTimeText {
+                    Text("实时活动（灵动岛 / 锁屏）挂到后台后只有系统计时文本会继续走动，因此真实灵动岛里的时间统一显示到秒；App 内预览与桌面小组件仍按上面选择的格式显示。")
+                        .font(theme.font(.caption2))
+                        .foregroundStyle(theme.textTertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
     }

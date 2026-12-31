@@ -17,4 +17,4 @@
 - 本机未安装 gh CLI；可用 GitHub 公开 REST API（curl）查询 Actions 运行状态并从 Release 下载 IPA（Release 资产无需鉴权）。
 - `.workbuddy/` 目录需要纳入版本库（2026-12-31 用户要求，已从 .gitignore 移除）。
 - 灵动岛组件类型：双图标 / 日期 / 农历日历 / 倒计时 / 时钟 / 文字签名（网速、内存与「留白动效」已按用户要求下线，旧数据在 `IslandContentKind.init(from:)` 自动迁移为农历日历）。
-- 后台刷新约定：实时活动 / 桌面小组件里的时钟、含时间的日期、倒计时用系统托管文本（`Text(date, style: .time)`、`Text(timerInterval:countsDown:)`）；日期 / 农历 / 节气 / 倒计时天数由 `IslandMidnightRefresh`（BGAppRefreshTask，标识 `com.cbb0924.aurora.island.refresh`，最早下一个本地零点）跨天刷新实时活动，桌面卡片一次生成未来 7 天时间线。App 内预览保持 `live: false` 用静态文案 + `TimelineView`。
+- 后台刷新约定：实时活动（灵动岛 / 锁屏）里**只有 `Text(timerInterval:)` 会被系统持续推进**，`Text(Date(), style: .time)` 在 App 挂起后会停住 —— 所以实时活动里的时钟 / 含时间的日期统一用「当天零点 → 次日零点」的计时区间文本（由 `EnvironmentValues.islandTickingClock` 控制，实时活动视图注入 `true`，显示到秒），倒计时用 `Text(timerInterval:countsDown:)`；桌面小组件仍用 `.time` 样式。日期 / 农历 / 节气 / 倒计时天数由 `IslandMidnightRefresh`（BGAppRefreshTask，标识 `com.cbb0924.aurora.island.refresh`，最早下一个本地零点）跨天刷新实时活动（同时重置次日的计时区间），桌面卡片一次生成未来 7 天时间线。App 内预览保持 `live: false` 用静态文案 + `TimelineView`，保持用户选的格式（不带秒）。

@@ -16,6 +16,27 @@ extension EnvironmentValues {
     }
 }
 
+// MARK: - 常驻刷新环境值
+
+/// 环境值：是否处于「会被系统挂起」的实时活动（灵动岛 / 锁屏）中。
+///
+/// 实时活动的扩展进程没有常驻计时器，App 退到后台后视图不会重新求值：
+/// - `Text(Date(), style: .time)` 这类日期样式文本在实时活动里**不会**自动走动，会停在下发状态的那一刻；
+/// - 只有 `Text(timerInterval:countsDown:showsHours:)` 由系统按秒推进，挂后台 / 锁屏后仍会持续刷新。
+///
+/// 因此实时活动里把该环境值置为 `true`：时钟类文本统一改用「当天零点 → 次日零点」的计时区间文本
+/// （读出来就是当前时间，显示到秒），桌面小组件仍用 `.time` 样式（小组件由系统按分钟刷新，不会停）。
+private struct IslandTickingClockKey: EnvironmentKey {
+    static let defaultValue = false
+}
+
+extension EnvironmentValues {
+    var islandTickingClock: Bool {
+        get { self[IslandTickingClockKey.self] }
+        set { self[IslandTickingClockKey.self] = newValue }
+    }
+}
+
 // MARK: - 图标视图
 
 /// 组件图标视图：
@@ -57,16 +78,21 @@ struct IslandIconView: View {
 // MARK: - 系统托管的动态文本
 
 /// 由系统时钟驱动的时钟文本。
-/// - `showsSeconds == false`：使用 `Text(date, style: .time)` 显示时间（到分钟），由系统自动刷新；
-/// - `showsSeconds == true`：用「当天零点 → 次日零点」的计时区间显示「时:分:秒」，由系统逐秒刷新。
+/// - 计时区间：用「当天零点 → 次日零点」的区间显示「时:分:秒」，由系统逐秒推进，
+///   实时活动（灵动岛 / 锁屏）与桌面小组件都受支持，App 挂后台 / 锁屏后仍继续走动；
+/// - `.time` 样式：只在桌面小组件（由系统按分钟刷新）里使用，实时活动里该样式不会自行更新。
 ///
-/// 仅用于小组件扩展 / 实时活动（`live == true`）：App 退到后台被挂起后，文本仍会继续走。
+/// 仅用于小组件扩展 / 实时活动（`live == true`）。
 struct IslandSystemClockText: View {
-    /// 是否显示秒数
+    /// 是否显示秒（实时活动里由环境值 `islandTickingClock` 统一强制为 true）
     var showsSeconds: Bool = false
 
+    /// 实时活动中必须使用系统计时文本，否则挂后台后不会刷新
+    @Environment(\.islandTickingClock) private var ticking
+
     var body: some View {
-        if showsSeconds {
+        if showsSeconds || ticking {
+            // 系统托管的计时文本：从当天零点向上计数，读出来就是「当前时间（时:分:秒）」
             Text(timerInterval: Self.todayRange(), countsDown: false, showsHours: true)
         } else {
             Text(Date(), style: .time)
@@ -83,8 +109,9 @@ struct IslandSystemClockText: View {
 }
 
 /// 主数值文本：App 内预览（`live == false`）显示按 `date` 计算出的静态文案；
-/// 实时活动 / 桌面小组件（`live == true`）中，时钟、含时间的日期与倒计时改用系统托管文本，
-/// 由系统按秒刷新，App 挂到后台后依然持续走动，不需要 App 每秒唤醒更新实时活动。
+/// 实时活动 / 桌面小组件（`live == true`）中，时钟、含时间的日期与倒计时改用系统托管文本：
+/// 实时活动里只有 `Text(timerInterval:)` 会被系统持续推进（`.time` 样式挂后台会停），
+/// 所以时钟含秒并由系统逐秒刷新；桌面小组件里 `.time` 样式由系统按分钟刷新。
 struct IslandPrimaryTextView: View {
     /// 组件配置
     let spec: IslandComponent
@@ -120,9 +147,13 @@ struct IslandPrimaryTextView: View {
     /// 当前时刻对应的静态文案
     private var info: IslandRenderInfo { spec.renderInfo(at: date) }
 
-    /// 静态文案：展开态对过长的日期 / 时钟回退为月日
+    /// 静态文案：展开态对过长的日期 / 时钟回退为月日；
+    /// 「月日 + 时间」在展开态只保留时间（月日已由左侧副标题显示），避免被回退成只剩月日、丢掉时间
     private var staticText: String {
-        if fallbackToMonthDay, spec.kind == .date || spec.kind == .clock {
+        if fallbackToMonthDay, spec.kind == .date, spec.dateFormat == .monthDayTime {
+            return IslandDateFormat.timeHM.text(for: date)
+        }
+        if fallbackToMonthDay, (spec.kind == .date || spec.kind == .clock) {
             return info.primary.count > 8 ? info.monthDayText : info.primary
         }
         return info.primary
@@ -138,7 +169,10 @@ struct IslandPrimaryTextView: View {
     /// 系统托管内容：时钟 / 含时间的日期 / 倒计时按类型分别处理，其余仍用静态文案
     @ViewBuilder
     private var liveContent: some View {
-        if fallbackToMonthDay, spec.kind == .date || spec.kind == .clock, info.primary.count > 8 {
+        if fallbackToMonthDay, spec.kind == .date, spec.dateFormat == .monthDayTime {
+            // 展开态「月日 + 时间」：月日已在左侧副标题，这里只显示系统时间文本（挂后台仍持续走动）
+            IslandSystemClockText()
+        } else if fallbackToMonthDay, (spec.kind == .date || spec.kind == .clock), info.primary.count > 8 {
             Text(info.monthDayText)
         } else {
             switch spec.kind {
@@ -398,29 +432,56 @@ struct IslandCardView: View {
 // MARK: - 灵动岛实时活动零件（紧凑态 / 展开态）
 
 /// 紧凑态文本：固定宽度，日期等短文本不会把灵动岛胶囊撑成很长的黑条。
-/// 在实时活动中（`live == true`）时钟与纯时间日期改用系统时钟文本，挂到后台也会继续走。
+/// 实时活动中时钟 / 含时间的日期 / 24 小时内的倒计时改用系统计时文本（`Text(timerInterval:)`），
+/// 由系统按秒推进，App 挂到后台或锁屏后依然持续走动。
 struct IslandCompactText: View {
     let spec: IslandComponent
     let date: Date
     /// 是否处于实时活动 / 桌面小组件（系统托管环境）
     var live: Bool = false
 
-    /// 紧凑态文本固定宽度：约等于「12/31」「16:25」的自然宽度
-    static let fixedWidth: CGFloat = 44
+    /// 是否处于实时活动（`Text(timerInterval:)` 才会被系统持续推进）
+    @Environment(\.islandTickingClock) private var ticking
 
-    /// 是否需要使用系统托管的时钟文本：
-    /// 时钟组件，以及日期格式为「时:分」「时:分:秒」的日期组件。
-    /// 「月日 + 时间」受 44pt 宽度限制仍显示静态文案（跨天由零点刷新更新）。
+    /// 紧凑态静态文本固定宽度：约等于「12/31」「16:25」的自然宽度
+    static let fixedWidth: CGFloat = 44
+    /// 紧凑态系统计时文本宽度：放得下「16:25:33」这样的 8 个字符
+    static let tickingWidth: CGFloat = 58
+
+    /// 是否需要使用系统托管的时钟文本：时钟组件，以及带时间的日期格式
     private var usesLiveClock: Bool {
         if spec.kind == .clock { return true }
-        return spec.kind == .date && (spec.dateFormat == .timeHM || spec.dateFormat == .timeHMS)
+        guard spec.kind == .date else { return false }
+        return spec.dateFormat == .timeHM || spec.dateFormat == .timeHMS || spec.dateFormat == .monthDayTime
+    }
+
+    /// 实时活动中倒计时能否显示系统计时文本：只在剩余 24 小时以内（更久时仍显示「N 天」，避免计时串过长）
+    private var countdownRange: ClosedRange<Date>? {
+        guard live, ticking, spec.kind == .countdown else { return nil }
+        let now = Date()
+        let remaining = spec.targetDate.timeIntervalSince(now)
+        guard remaining > 0, remaining <= 24 * 60 * 60 else { return nil }
+        return now...spec.targetDate
+    }
+
+    /// 当前是否渲染系统计时文本（需要更宽的固定宽度）
+    private var rendersTickingText: Bool {
+        (live && usesLiveClock && ticking) || countdownRange != nil
     }
 
     var body: some View {
         Group {
             if live && usesLiveClock {
-                // 系统托管的时钟文本：按秒 / 分钟自动刷新，不受 App 挂后台影响
-                Text(Date(), style: .time)
+                if ticking {
+                    // 实时活动：`.time` 样式在挂后台后不会走动，统一改用系统计时区间文本（显示到秒）
+                    IslandSystemClockText(showsSeconds: true)
+                } else {
+                    // 桌面小组件：`.time` 样式由系统按分钟刷新；秒格式才用系统计时文本
+                    IslandSystemClockText(showsSeconds: spec.dateFormat == .timeHMS)
+                }
+            } else if let range = countdownRange {
+                // 24 小时内的倒计时：交给系统逐秒倒数，挂后台也不停
+                Text(timerInterval: range, countsDown: true)
             } else {
                 Text(spec.compactTrailingText(at: date))
                     // 系统允许实时活动在「数据更新时」播放不超过 2 秒的过渡动画：
@@ -432,8 +493,8 @@ struct IslandCompactText: View {
         .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
         .foregroundStyle(spec.palette.accentColor)
         .lineLimit(1)
-        .minimumScaleFactor(0.6)
-        .frame(width: Self.fixedWidth, alignment: .center)
+        .minimumScaleFactor(rendersTickingText ? 0.72 : 0.6)
+        .frame(width: rendersTickingText ? Self.tickingWidth : Self.fixedWidth, alignment: .center)
     }
 }
 
