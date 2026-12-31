@@ -11,7 +11,8 @@
 ### 1. 多模块（一键切换成"另一个 App"）
 - 三个模块拥有完全独立的视觉语言：配色、圆角、阴影、字体风格、页签栏形态（悬浮胶囊 / 通栏停靠）、背景光斑。
 - 在任意模块的「我的」页签中切换模块，确认后播放过渡动画并进入全新界面。
-- 模块切换后会记住上次停留的模块，冷启动直接恢复。
+- **默认模块**：可在「我的 → 启动与默认页签」中设置每次打开 App 直接进入的模块（跟随上次 / 专注 / 律动 / 账本）。启动时在 `AppEnvironment` 初始化阶段同步确定模块与页签，首帧即目标页面，不会先显示默认模块再闪切。
+- **默认页签**：每个模块都可以单独设置进入时默认停留的页签（例如进入账本直接看「账单」），切换模块进入时同样直接落在默认页签上。
 
 ### 2. 模块切换即彻底销毁旧模块（生命周期隔离）
 - 每个模块都有独立的 `Runtime`（继承 `BaseModuleRuntime`），所有计时器、常驻异步任务、Combine 订阅、通知监听、实时活动都必须登记在案。
@@ -91,6 +92,13 @@ xcodebuild -project Aurora.xcodeproj -scheme Aurora -configuration Release \
   -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
   CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO build
 ```
+
+## 开发规则（协作约定）
+
+1. **代码结构工整、层次分明**：视图（`Features`）/ 运行时（`Lifecycle` + 各模块 `*Runtime`）/ 服务（`Core/Services`）/ 模型（`Core/Models`）/ 设计系统（`DesignSystem`）各归其位；公共复用逻辑放到 `Core` 或 `Features/Common`，每个文件只做一件事，新增文件按职责放入对应目录。
+2. **中文注释**：每个类型、关键方法与复杂逻辑都写简洁的中文文档注释，说明"做什么、为什么"；UI 文案使用简体中文。
+3. **模块之间互不影响**：专注 / 律动 / 账本三个模块的视图、主题、运行时、数据存储完全独立，不直接引用彼此的内部类型；跨模块跳转只通过 `AppEnvironment` / `ModuleRouter`；每个模块的后台资源（计时器、常驻 `Task`、Combine 订阅、通知监听、灵动岛实时活动）必须登记到 `BaseModuleRuntime`，切换模块时 `shutdown()` 会立即全部终止并销毁旧模块视图树，避免残留任务导致耗电与资源占用。
+4. **改完即提交并构建**：每次改动完成后提交到 `main` 并推送到 GitHub，触发 GitHub Actions（`.github/workflows/ios-build.yml`）自动构建；构建完成后下载生成的未签名 IPA 作为交付产物。
 
 ## GitHub Actions 自动构建
 

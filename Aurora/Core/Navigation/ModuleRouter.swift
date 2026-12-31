@@ -16,10 +16,18 @@ final class ModuleRouter: ObservableObject {
     /// 每个页签对应的导航栈
     @Published private(set) var paths: [ModuleTab: [DetailPayload]]
 
-    init(moduleID: ModuleID) {
+    /// 创建模块路由
+    /// - Parameters:
+    ///   - moduleID: 所属模块
+    ///   - initialTab: 进入时默认停留的页签（传入 nil 或不属于该模块的页签时取模块第一个页签）
+    init(moduleID: ModuleID, initialTab: ModuleTab? = nil) {
         self.moduleID = moduleID
         let tabs = moduleID.tabs
-        self.selectedTab = tabs.first ?? .focusHome
+        if let initialTab, tabs.contains(initialTab) {
+            self.selectedTab = initialTab
+        } else {
+            self.selectedTab = tabs.first ?? .focusHome
+        }
         var initial: [ModuleTab: [DetailPayload]] = [:]
         for tab in tabs {
             initial[tab] = []

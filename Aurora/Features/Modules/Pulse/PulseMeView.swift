@@ -23,6 +23,7 @@ struct PulseMeView: View {
                 ]
             )
             ModuleSwitcherSection()
+            LaunchPreferenceSection()
             SidebarSettingSection()
             preferencesCard
             tipCard

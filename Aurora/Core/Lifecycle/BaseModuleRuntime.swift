@@ -155,8 +155,10 @@ class BaseModuleRuntime: ObservableObject {
     /// 创建一个主线程回调的重复计时器（默认加入 RunLoop.common，滚动时也能触发）。
     /// 注意：通过该方法创建的计时器不会自动登记，需要在子类里 `register(timer:)`。
     func makeTimer(every interval: TimeInterval, _ handler: @escaping @MainActor () -> Void) -> Timer {
-        let timer = Timer(timeInterval: interval, repeats: true) { _ in
-            Task { @MainActor in
+        let timer = Timer(timeInterval: interval, repeats: true) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                // 模块关闭后（isRunning == false）即使有已派发的回调也直接丢弃，确保旧模块彻底停止耗电
+                guard let self, self.isRunning else { return }
                 handler()
             }
         }

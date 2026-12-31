@@ -23,6 +23,7 @@ struct VaultMeView: View {
                 ]
             )
             ModuleSwitcherSection()
+            LaunchPreferenceSection()
             SidebarSettingSection()
             preferencesCard
             dataCard

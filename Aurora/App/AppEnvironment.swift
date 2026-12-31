@@ -77,9 +77,10 @@ final class AppEnvironment: ObservableObject {
     init(settings: SettingsStore? = nil) {
         let store = settings ?? SettingsStore()
         self.settings = store
-        let start = store.activeModuleID
+        // 启动阶段同步确定初始模块与初始页签（默认模块 / 默认页签在首帧前就生效，不会先闪一下其它模块）
+        let start = store.launchModuleID
         self.activeModule = start
-        self.router = ModuleRouter(moduleID: start)
+        self.router = ModuleRouter(moduleID: start, initialTab: store.defaultTab(for: start))
         let initialRuntime = ModuleFactory.makeRuntime(start)
         self.runtime = initialRuntime
 
@@ -145,7 +146,8 @@ final class AppEnvironment: ObservableObject {
 
             self.activeModule = module
             self.settings.activeModuleID = module
-            self.router = ModuleRouter(moduleID: module)
+            // 进入新模块时直接落在该模块的默认页签上，避免先显示第一个页签再跳转
+            self.router = ModuleRouter(moduleID: module, initialTab: self.settings.defaultTab(for: module))
             let next = ModuleFactory.makeRuntime(module)
             self.runtime = next
             next.start()

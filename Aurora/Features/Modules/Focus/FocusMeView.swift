@@ -24,6 +24,7 @@ struct FocusMeView: View {
                 ]
             )
             ModuleSwitcherSection()
+            LaunchPreferenceSection()
             SidebarSettingSection()
             preferencesCard
             DataBackupCard(
