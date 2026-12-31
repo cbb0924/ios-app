@@ -20,6 +20,19 @@ enum AppChangelog {
 
     static let entries: [AppChangelogEntry] = [
         AppChangelogEntry(
+            id: "2026-12-31-island-cleanup-background-refresh-ide",
+            dateText: "2026-12-31",
+            title: "移除留白动效 / 网速 / 内存；时钟、日期、农历、倒计时挂后台也持续刷新",
+            items: [
+                "移除灵动岛「留白动效」：编辑器不再显示动效选择区，紧凑态不再包动效容器，恢复纯静态内容（旧组件里的动效配置会自动忽略，不影响使用）。",
+                "移除「网速」「内存」两种组件类型：工坊、编辑器、桌面卡片配置、后台采样与旧的后台刷新任务一并下线；旧版本保存的网速 / 内存组件在升级后自动转为「农历日历」，不会导致配置或备份解码失败。",
+                "时钟与含时间的日期改为系统托管文本：时:分使用系统时间文本、时:分:秒使用系统计时区间，实时活动（灵动岛 / 锁屏）与桌面卡片挂到后台后仍由系统逐秒刷新，不再停住。",
+                "倒计时在展开态、锁屏卡片与桌面卡片改用系统托管的倒计时文本，挂后台也会继续走；紧凑态仍显示「N 天」。",
+                "日期、农历、节气节日与倒计时天数：灵动岛新增零点跨天后台刷新（BGAppRefreshTask），桌面卡片一次生成未来 7 天的时间线由系统按天切换；App 回到前台时也会立即校正。",
+                "IDEA 识别修复：仓库补充共享的 IDEA 项目配置（Aurora / Shared / AuroraWidgets 标记为源码目录，忽略个人工作区文件）与 git 上游分支，并提交可直接用 Xcode 打开的 Aurora.xcodeproj 与 Info.plist。"
+            ]
+        ),
+        AppChangelogEntry(
             id: "2026-12-31-island-animation-and-expanded-padding",
             dateText: "2026-12-31",
             title: "灵动岛留白动效（6 种可选）+ 展开卡片内容内收与文字不截断",

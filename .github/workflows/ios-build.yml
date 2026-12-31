@@ -39,6 +39,18 @@ jobs:
       - name: Generate Xcode project
         run: xcodegen generate
 
+      # 上传 XcodeGen 生成的工程文件，便于把 Aurora.xcodeproj 同步回仓库（本地 Windows 无法运行 XcodeGen）
+      - name: Upload generated Xcode project
+        uses: actions/upload-artifact@v4
+        with:
+          name: Aurora-xcodeproj
+          path: |
+            Aurora.xcodeproj
+            Aurora/Info.plist
+            AuroraWidgets/Info.plist
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Build unsigned app
         run: |
           set -o pipefail

@@ -4,8 +4,6 @@ import SwiftUI
 struct IslandMockPill: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
     /// 图标尺寸；不传时使用环境中的「灵动岛图标大小」设置
     var iconSize: CGFloat? = nil
 
@@ -13,9 +11,9 @@ struct IslandMockPill: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            IslandCompactLeading(spec: spec, date: date, metrics: metrics)
+            IslandCompactLeading(spec: spec, date: date)
             Spacer(minLength: 0)
-            IslandCompactTrailing(spec: spec, date: date, metrics: metrics)
+            IslandCompactTrailing(spec: spec, date: date)
         }
         .padding(.horizontal, 13)
         .frame(width: 196, height: 42)
@@ -30,8 +28,6 @@ struct IslandMockPill: View {
 struct IslandMockExpanded: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
     /// 图标尺寸；不传时使用环境中的「灵动岛图标大小」设置
     var iconSize: CGFloat? = nil
 
@@ -40,11 +36,11 @@ struct IslandMockExpanded: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
-                IslandExpandedLeadingSlot(spec: spec, date: date, metrics: metrics)
+                IslandExpandedLeadingSlot(spec: spec, date: date)
                 Spacer(minLength: 6)
-                IslandExpandedTrailingSlot(spec: spec, date: date, metrics: metrics)
+                IslandExpandedTrailingSlot(spec: spec, date: date)
             }
-            IslandExpandedBottom(spec: spec, date: date, metrics: metrics)
+            IslandExpandedBottom(spec: spec, date: date)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

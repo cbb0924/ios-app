@@ -54,22 +54,142 @@ struct IslandIconView: View {
     }
 }
 
+// MARK: - 系统托管的动态文本
+
+/// 由系统时钟驱动的时钟文本。
+/// - `showsSeconds == false`：使用 `Text(date, style: .time)` 显示时间（到分钟），由系统自动刷新；
+/// - `showsSeconds == true`：用「当天零点 → 次日零点」的计时区间显示「时:分:秒」，由系统逐秒刷新。
+///
+/// 仅用于小组件扩展 / 实时活动（`live == true`）：App 退到后台被挂起后，文本仍会继续走。
+struct IslandSystemClockText: View {
+    /// 是否显示秒数
+    var showsSeconds: Bool = false
+
+    var body: some View {
+        if showsSeconds {
+            Text(timerInterval: Self.todayRange(), countsDown: false, showsHours: true)
+        } else {
+            Text(Date(), style: .time)
+        }
+    }
+
+    /// 本地时区「今天零点 → 明天零点」的时间区间
+    static func todayRange(now: Date = Date()) -> ClosedRange<Date> {
+        let calendar = Calendar.current
+        let start = calendar.startOfDay(for: now)
+        let end = calendar.date(byAdding: .day, value: 1, to: start) ?? start.addingTimeInterval(86400)
+        return start...end
+    }
+}
+
+/// 主数值文本：App 内预览（`live == false`）显示按 `date` 计算出的静态文案；
+/// 实时活动 / 桌面小组件（`live == true`）中，时钟、含时间的日期与倒计时改用系统托管文本，
+/// 由系统按秒刷新，App 挂到后台后依然持续走动，不需要 App 每秒唤醒更新实时活动。
+struct IslandPrimaryTextView: View {
+    /// 组件配置
+    let spec: IslandComponent
+    /// 计算静态文案使用的时刻（实时活动为最近一次状态更新时间）
+    let date: Date
+    /// 是否处于系统托管环境（实时活动 / 桌面小组件）
+    var live: Bool = false
+    /// 展开态中过长的日期 / 时钟回退为月日，避免挤压布局
+    var fallbackToMonthDay: Bool = false
+    /// 字体
+    var font: Font
+    /// 文字颜色
+    var color: Color
+    /// 行数限制
+    var lineLimit: Int = 1
+    /// 最小缩放比例
+    var minimumScaleFactor: CGFloat = 0.5
+
+    var body: some View {
+        Group {
+            if live {
+                liveContent
+            } else {
+                Text(staticText)
+            }
+        }
+        .font(font.monospacedDigit())
+        .foregroundStyle(color)
+        .lineLimit(lineLimit)
+        .minimumScaleFactor(minimumScaleFactor)
+    }
+
+    /// 当前时刻对应的静态文案
+    private var info: IslandRenderInfo { spec.renderInfo(at: date) }
+
+    /// 静态文案：展开态对过长的日期 / 时钟回退为月日
+    private var staticText: String {
+        if fallbackToMonthDay, spec.kind == .date || spec.kind == .clock {
+            return info.primary.count > 8 ? info.monthDayText : info.primary
+        }
+        return info.primary
+    }
+
+    /// 倒计时区间（目标时间已过时返回 nil，避免构造非法区间）
+    private var countdownRange: ClosedRange<Date>? {
+        let now = Date()
+        guard spec.targetDate > now else { return nil }
+        return now...spec.targetDate
+    }
+
+    /// 系统托管内容：时钟 / 含时间的日期 / 倒计时按类型分别处理，其余仍用静态文案
+    @ViewBuilder
+    private var liveContent: some View {
+        if fallbackToMonthDay, spec.kind == .date || spec.kind == .clock, info.primary.count > 8 {
+            Text(info.monthDayText)
+        } else {
+            switch spec.kind {
+            case .clock:
+                IslandSystemClockText(showsSeconds: spec.dateFormat == .timeHMS)
+            case .date:
+                switch spec.dateFormat {
+                case .timeHM:
+                    IslandSystemClockText()
+                case .timeHMS:
+                    IslandSystemClockText(showsSeconds: true)
+                case .monthDayTime:
+                    // 日期部分静态（跨天由零点刷新更新），时间部分交给系统时钟
+                    HStack(spacing: 0) {
+                        Text(info.monthDayText + " ")
+                        IslandSystemClockText()
+                    }
+                default:
+                    Text(staticText)
+                }
+            case .countdown:
+                if let range = countdownRange {
+                    // 系统托管的倒计时文本：逐秒跳动，目标时刻到达后停下
+                    Text(timerInterval: range, countsDown: true)
+                } else {
+                    Text(staticText)
+                }
+            default:
+                Text(staticText)
+            }
+        }
+    }
+}
+
 // MARK: - 组件卡片（App 内预览 / 锁屏实时活动 / 桌面小组件共用）
 
 /// 灵动岛组件卡片：按组件配置渲染成一张圆角渐变卡片。
 /// - `compact == true` 时尺寸更紧凑（用于桌面小号小组件与工坊网格预览）。
+/// - `live == true` 时表示运行在实时活动 / 桌面小组件中，时钟与倒计时等交给系统持续刷新。
 struct IslandCardView: View {
     let spec: IslandComponent
     let date: Date
     var compact: Bool = false
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 是否使用系统托管的动态文本（实时活动 / 桌面小组件中为 true）
+    var live: Bool = false
 
     private var palette: IslandPalette { spec.palette }
     private var cornerRadius: CGFloat { compact ? 22 : 28 }
 
     var body: some View {
-        let info = spec.renderInfo(at: date, metrics: metrics)
+        let info = spec.renderInfo(at: date)
         return ZStack {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(
@@ -129,7 +249,7 @@ struct IslandCardView: View {
             iconsContent(info: info)
         case .calendar:
             calendarContent(info: info)
-        case .date, .countdown, .clock, .text, .network, .memory:
+        case .date, .countdown, .clock, .text:
             standardContent(info: info)
         }
     }
@@ -139,12 +259,15 @@ struct IslandCardView: View {
         VStack(alignment: .leading, spacing: compact ? 4 : 6) {
             headerRow(info: info, iconSize: compact ? 16 : 20)
             Spacer(minLength: 0)
-            Text(info.primary)
-                .font(.system(size: primarySize(length: info.primary.count), weight: .bold, design: .rounded))
-                .foregroundStyle(palette.textColor)
-                .lineLimit(1)
-                .minimumScaleFactor(0.45)
-                .monospacedDigit()
+            IslandPrimaryTextView(
+                spec: spec,
+                date: date,
+                live: live,
+                font: .system(size: primarySize(length: info.primary.count), weight: .bold, design: .rounded),
+                color: palette.textColor,
+                lineLimit: 1,
+                minimumScaleFactor: 0.45
+            )
             if !info.secondary.isEmpty {
                 Text(info.secondary)
                     .font(.system(size: compact ? 10 : 11, weight: .medium, design: .rounded))
@@ -274,29 +397,43 @@ struct IslandCardView: View {
 
 // MARK: - 灵动岛实时活动零件（紧凑态 / 展开态）
 
-/// 紧凑态文本：固定宽度，日期等短文本不会把灵动岛胶囊撑成很长的黑条
+/// 紧凑态文本：固定宽度，日期等短文本不会把灵动岛胶囊撑成很长的黑条。
+/// 在实时活动中（`live == true`）时钟与纯时间日期改用系统时钟文本，挂到后台也会继续走。
 struct IslandCompactText: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 是否处于实时活动 / 桌面小组件（系统托管环境）
+    var live: Bool = false
 
     /// 紧凑态文本固定宽度：约等于「12/31」「16:25」的自然宽度
     static let fixedWidth: CGFloat = 44
 
+    /// 是否需要使用系统托管的时钟文本：
+    /// 时钟组件，以及日期格式为「时:分」「时:分:秒」的日期组件。
+    /// 「月日 + 时间」受 44pt 宽度限制仍显示静态文案（跨天由零点刷新更新）。
+    private var usesLiveClock: Bool {
+        if spec.kind == .clock { return true }
+        return spec.kind == .date && (spec.dateFormat == .timeHM || spec.dateFormat == .timeHMS)
+    }
+
     var body: some View {
-        let text = spec.compactTrailingText(at: date, metrics: metrics)
-        Text(text)
-            .font(.system(size: 13, weight: .bold, design: .rounded))
-            .foregroundStyle(spec.palette.accentColor)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .monospacedDigit()
-            // 系统允许实时活动在「数据更新时」播放不超过 2 秒的过渡动画：
-            // 数值变化时用数字滚动过渡，是灵动岛里少数能真正跑起来的动效
-            .contentTransition(.numericText(countsDown: false))
-            .animation(.snappy(duration: 0.45), value: text)
-            .frame(width: Self.fixedWidth, alignment: .center)
+        Group {
+            if live && usesLiveClock {
+                // 系统托管的时钟文本：按秒 / 分钟自动刷新，不受 App 挂后台影响
+                Text(Date(), style: .time)
+            } else {
+                Text(spec.compactTrailingText(at: date))
+                    // 系统允许实时活动在「数据更新时」播放不超过 2 秒的过渡动画：
+                    // 数值变化时用数字滚动过渡，是灵动岛里少数能真正跑起来的动效
+                    .contentTransition(.numericText(countsDown: false))
+                    .animation(.snappy(duration: 0.45), value: spec.compactTrailingText(at: date))
+            }
+        }
+        .font(.system(size: 13, weight: .bold, design: .rounded).monospacedDigit())
+        .foregroundStyle(spec.palette.accentColor)
+        .lineLimit(1)
+        .minimumScaleFactor(0.6)
+        .frame(width: Self.fixedWidth, alignment: .center)
     }
 }
 
@@ -323,17 +460,15 @@ struct IslandCompactIcon: View {
 struct IslandCompactLeading: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 是否使用系统托管文本（实时活动中为 true）
+    var live: Bool = false
 
+    @ViewBuilder
     var body: some View {
-        // 用动效容器包住内容：文字 / 图标本身不动，两侧留白由背景动效填补
-        IslandAnimatedSlot(style: spec.resolvedAnimation, accent: spec.palette.accentColor) {
-            if spec.isIconTrailing {
-                IslandCompactText(spec: spec, date: date, metrics: metrics)
-            } else {
-                IslandCompactIcon(spec: spec)
-            }
+        if spec.isIconTrailing {
+            IslandCompactText(spec: spec, date: date, live: live)
+        } else {
+            IslandCompactIcon(spec: spec)
         }
     }
 }
@@ -342,18 +477,17 @@ struct IslandCompactLeading: View {
 struct IslandCompactTrailing: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 是否使用系统托管文本（实时活动中为 true）
+    var live: Bool = false
 
+    @ViewBuilder
     var body: some View {
-        IslandAnimatedSlot(style: spec.resolvedAnimation, accent: spec.palette.accentColor) {
-            if spec.isIconTrailing {
-                IslandCompactIcon(spec: spec)
-            } else if spec.kind == .icons {
-                IslandCompactIcon(spec: spec, usesTrailingIcon: true)
-            } else {
-                IslandCompactText(spec: spec, date: date, metrics: metrics)
-            }
+        if spec.isIconTrailing {
+            IslandCompactIcon(spec: spec)
+        } else if spec.kind == .icons {
+            IslandCompactIcon(spec: spec, usesTrailingIcon: true)
+        } else {
+            IslandCompactText(spec: spec, date: date, live: live)
         }
     }
 }
@@ -362,14 +496,12 @@ struct IslandCompactTrailing: View {
 struct IslandExpandedLeading: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     /// 图标大小设置（默认 18pt → 图标 21pt、圆底 34pt）
     @Environment(\.islandIconSize) private var iconSize
 
     var body: some View {
-        let info = spec.renderInfo(at: date, metrics: metrics)
+        let info = spec.renderInfo(at: date)
         return HStack(spacing: 8) {
             ZStack {
                 Circle()
@@ -391,12 +523,8 @@ struct IslandExpandedLeading: View {
     }
 }
 
-/// 展开态图标块副标题：系统读数 / 节日角标 / 日期与农历
+/// 展开态图标块副标题：节日角标 / 日期与农历
 private func islandExpandedSubtitle(spec: IslandComponent, info: IslandRenderInfo) -> String {
-    // 网速 / 内存：副标题直接展示读数说明（上行速率 / 总内存与已用）
-    if spec.kind.usesSystemMetrics {
-        return info.secondary
-    }
     if let badge = info.badge {
         return "\(info.lunarText) · \(badge)"
     }
@@ -407,15 +535,15 @@ private func islandExpandedSubtitle(spec: IslandComponent, info: IslandRenderInf
 struct IslandExpandedTrailing: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 是否使用系统托管文本（实时活动中为 true）
+    var live: Bool = false
     /// 对齐方式：默认靠右；「图标在右」布局时放到左侧区域，使用 .leading
     var alignment: HorizontalAlignment = .trailing
 
     @Environment(\.islandIconSize) private var iconSize
 
     var body: some View {
-        let info = spec.renderInfo(at: date, metrics: metrics)
+        let info = spec.renderInfo(at: date)
         return VStack(alignment: alignment, spacing: 2) {
             if spec.kind == .calendar {
                 Text(info.dayNumber)
@@ -428,12 +556,16 @@ struct IslandExpandedTrailing: View {
             } else if spec.kind == .icons {
                 IslandIconView(iconID: spec.trailingIcon, size: iconSize + 4, tint: spec.palette.accentColor)
             } else {
-                Text(expandedValueText(info: info))
-                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                    .foregroundStyle(spec.palette.accentColor)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .monospacedDigit()
+                IslandPrimaryTextView(
+                    spec: spec,
+                    date: date,
+                    live: live,
+                    fallbackToMonthDay: true,
+                    font: .system(size: 16, weight: .bold, design: .rounded),
+                    color: spec.palette.accentColor,
+                    lineLimit: 1,
+                    minimumScaleFactor: 0.6
+                )
                 if spec.kind == .date {
                     Text(info.weekdayShort)
                         .font(.system(size: 10, weight: .medium))
@@ -445,7 +577,7 @@ struct IslandExpandedTrailing: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.white.opacity(0.64))
                         .lineLimit(1)
-                } else if !spec.kind.usesSystemMetrics {
+                } else {
                     Text(info.lunarText)
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.white.opacity(0.64))
@@ -454,27 +586,17 @@ struct IslandExpandedTrailing: View {
             }
         }
     }
-
-    /// 展开态数值文案：日期 / 时钟过长时回退为月日，其余直接用主文案
-    private func expandedValueText(info: IslandRenderInfo) -> String {
-        if spec.kind == .date || spec.kind == .clock {
-            return info.primary.count > 8 ? info.monthDayText : info.primary
-        }
-        return info.primary
-    }
 }
 
 /// 展开态右侧图标块（「图标在右」布局）：组件名 + 图标，整体右对齐
 struct IslandExpandedReversedTrailing: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     @Environment(\.islandIconSize) private var iconSize
 
     var body: some View {
-        let info = spec.renderInfo(at: date, metrics: metrics)
+        let info = spec.renderInfo(at: date)
         HStack(spacing: 6) {
             VStack(alignment: .trailing, spacing: 1) {
                 Text(spec.name.isEmpty ? spec.kind.title : spec.name)
@@ -508,8 +630,6 @@ struct IslandExpandedReversedTrailing: View {
             return info.weekdayShort
         case .countdown:
             return info.lunarText
-        case .network, .memory:
-            return info.secondary
         case .icons, .text:
             let sub = info.secondary.trimmingCharacters(in: .whitespacesAndNewlines)
             return sub.isEmpty ? info.lunarText : sub
@@ -523,15 +643,15 @@ struct IslandExpandedReversedTrailing: View {
 struct IslandExpandedLeadingSlot: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 是否使用系统托管文本（实时活动中为 true）
+    var live: Bool = false
 
     var body: some View {
         Group {
             if spec.isIconTrailing {
-                IslandExpandedTrailing(spec: spec, date: date, metrics: metrics, alignment: .leading)
+                IslandExpandedTrailing(spec: spec, date: date, live: live, alignment: .leading)
             } else {
-                IslandExpandedLeading(spec: spec, date: date, metrics: metrics)
+                IslandExpandedLeading(spec: spec, date: date)
             }
         }
         // 展开态卡片上内容贴边会被系统圆角裁到，统一往内收一点
@@ -543,15 +663,15 @@ struct IslandExpandedLeadingSlot: View {
 struct IslandExpandedTrailingSlot: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
+    /// 是否使用系统托管文本（实时活动中为 true）
+    var live: Bool = false
 
     var body: some View {
         Group {
             if spec.isIconTrailing {
-                IslandExpandedReversedTrailing(spec: spec, date: date, metrics: metrics)
+                IslandExpandedReversedTrailing(spec: spec, date: date)
             } else {
-                IslandExpandedTrailing(spec: spec, date: date, metrics: metrics)
+                IslandExpandedTrailing(spec: spec, date: date, live: live)
             }
         }
         // 展开态卡片上内容贴边会被系统圆角裁到，统一往内收一点
@@ -563,11 +683,9 @@ struct IslandExpandedTrailingSlot: View {
 struct IslandExpandedBottom: View {
     let spec: IslandComponent
     let date: Date
-    /// 系统实时读数（仅网速 / 内存组件使用）
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        let info = spec.renderInfo(at: date, metrics: metrics)
+        let info = spec.renderInfo(at: date)
         return HStack(spacing: 8) {
             Text(bottomLine(info: info))
                 .font(.system(size: 11, weight: .medium, design: .rounded))
@@ -602,10 +720,6 @@ struct IslandExpandedBottom: View {
         case .countdown:
             return info.secondary
         case .clock:
-            return info.secondary
-        case .network:
-            return "下行 / 上行实时速率 · 每 10 秒采样"
-        case .memory:
             return info.secondary
         }
     }

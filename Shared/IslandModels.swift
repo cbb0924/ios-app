@@ -17,12 +17,22 @@ enum IslandContentKind: String, Codable, CaseIterable, Identifiable {
     case clock
     /// 自定义文字签名
     case text
-    /// 实时网速（下行 / 上行，每 10 秒采样）
-    case network
-    /// 内存状态（总内存 / 可用内存 / 已用内存）
-    case memory
 
     var id: String { rawValue }
+
+    /// 解码：兼容旧版本数据。
+    /// 旧版本曾提供「网速 / 内存」两种内容类型，现已下线；读到这类旧值时自动回退为农历日历，
+    /// 避免整份组件配置（或备份文件）因为未知类型而解码失败。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        switch raw {
+        case "network", "memory":
+            self = .calendar
+        default:
+            self = IslandContentKind(rawValue: raw) ?? .calendar
+        }
+    }
 
     /// 中文名称
     var title: String {
@@ -33,8 +43,6 @@ enum IslandContentKind: String, Codable, CaseIterable, Identifiable {
         case .countdown: return "倒计时"
         case .clock: return "时钟"
         case .text: return "文字签名"
-        case .network: return "网速"
-        case .memory: return "内存"
         }
     }
 
@@ -47,8 +55,6 @@ enum IslandContentKind: String, Codable, CaseIterable, Identifiable {
         case .countdown: return "hourglass"
         case .clock: return "clock.fill"
         case .text: return "text.quote"
-        case .network: return "wifi"
-        case .memory: return "memorychip"
         }
     }
 
@@ -61,14 +67,7 @@ enum IslandContentKind: String, Codable, CaseIterable, Identifiable {
         case .countdown: return "距离目标日期还有多久"
         case .clock: return "实时时间与日期"
         case .text: return "自定义标题与副标题"
-        case .network: return "实时下行 / 上行网速，每 10 秒采样"
-        case .memory: return "总内存与可用内存，每 10 秒采样"
         }
-    }
-
-    /// 是否需要网速 / 内存这类系统实时读数
-    var usesSystemMetrics: Bool {
-        self == .network || self == .memory
     }
 }
 
@@ -381,15 +380,23 @@ struct IslandComponent: Identifiable, Codable, Hashable {
     var createdAt: Date = Date()
     /// 胶囊布局（可选以兼容旧数据；nil 视作「图标在左」）
     var capsuleLayout: IslandCapsuleLayout? = nil
-    /// 胶囊留白区域的动效（可选以兼容旧数据；nil 视作默认「呼吸」）
-    var animation: IslandAnimationStyle? = nil
-
-    /// 实际生效的留白动效：未设置时默认「呼吸」，让新旧组件都自带一点灵动感
-    var resolvedAnimation: IslandAnimationStyle { animation ?? .breathe }
 
     /// 是否采用「文字在左、图标在右」的胶囊布局（双图标组件没有文字信息，始终不反向）
     var isIconTrailing: Bool {
         capsuleLayout == .iconTrailing && kind != .icons
+    }
+
+    /// 是否需要在灵动岛 / 锁屏中由系统托管显示时间（时钟，或含时间的日期格式）。
+    /// 这些文案会随系统时钟自动刷新，不受 App 退到后台被挂起影响。
+    var usesLiveTimeText: Bool {
+        switch kind {
+        case .clock:
+            return true
+        case .date:
+            return dateFormat == .timeHM || dateFormat == .timeHMS || dateFormat == .monthDayTime
+        default:
+            return false
+        }
     }
 
     /// 首次进入模块时预置的示例组件（可自由编辑 / 删除）
@@ -473,32 +480,6 @@ struct IslandComponent: Identifiable, Codable, Hashable {
                 palette: .lemon,
                 isPinned: false,
                 createdAt: now.addingTimeInterval(-5)
-            ),
-            IslandComponent(
-                name: "实时网速",
-                kind: .network,
-                leadingIcon: "island_cloud",
-                trailingIcon: "island_sparkle",
-                title: "",
-                subtitle: "",
-                dateFormat: .monthDayWeekday,
-                targetDate: now.addingTimeInterval(60 * 60 * 24 * 30),
-                palette: .sky,
-                isPinned: false,
-                createdAt: now.addingTimeInterval(-6)
-            ),
-            IslandComponent(
-                name: "内存状态",
-                kind: .memory,
-                leadingIcon: "island_star",
-                trailingIcon: "island_paw",
-                title: "",
-                subtitle: "",
-                dateFormat: .monthDayWeekday,
-                targetDate: now.addingTimeInterval(60 * 60 * 24 * 30),
-                palette: .mint,
-                isPinned: false,
-                createdAt: now.addingTimeInterval(-7)
             )
         ]
     }
@@ -540,10 +521,8 @@ extension IslandComponent {
     private static let weekdaysShort = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
 
     /// 计算该组件在指定时刻的展示文案
-    /// - Parameters:
-    ///   - date: 计算时刻
-    ///   - metrics: 系统实时读数（仅网速 / 内存组件使用）
-    func renderInfo(at date: Date, metrics: IslandSystemMetrics = IslandSystemMetrics()) -> IslandRenderInfo {
+    /// - Parameter date: 计算时刻
+    func renderInfo(at date: Date) -> IslandRenderInfo {
         let gregorian = Self.gregorian
         let month = gregorian.component(.month, from: date)
         let day = gregorian.component(.day, from: date)
@@ -554,8 +533,7 @@ extension IslandComponent {
         let fullDateText = dateFormat == .yearMonthDay ? dateFormat.text(for: date) : IslandDateFormat.yearMonthDay.text(for: date)
 
         let lunar = ChineseCalendarInfo.info(for: date)
-        // 网速 / 内存组件与日期无关，不展示节日节气角标
-        let badge: String? = kind.usesSystemMetrics ? nil : lunar.badgeText
+        let badge: String? = lunar.badgeText
 
         var primary = ""
         var secondary = ""
@@ -591,25 +569,6 @@ extension IslandComponent {
         case .text:
             primary = title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? name : title
             secondary = subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? lunar.lunarText : subtitle
-        case .network:
-            if metrics.hasNetworkSample {
-                primary = "↓ " + IslandMetricsFormat.speed(metrics.downloadBytesPerSecond)
-                secondary = "↑ " + IslandMetricsFormat.speed(metrics.uploadBytesPerSecond)
-            } else {
-                primary = "— —"
-                secondary = "正在采集网速…"
-            }
-        case .memory:
-            if metrics.hasMemoryData {
-                let total = metrics.totalMemoryBytes
-                let available = min(metrics.availableMemoryBytes, total)
-                let used = total > available ? total - available : 0
-                primary = "可用 " + IslandMetricsFormat.memory(available)
-                secondary = "总内存 " + IslandMetricsFormat.memory(total) + " · 已用 " + IslandMetricsFormat.memory(used)
-            } else {
-                primary = "— —"
-                secondary = "正在读取内存…"
-            }
         }
 
         return IslandRenderInfo(
@@ -626,9 +585,18 @@ extension IslandComponent {
         )
     }
 
-    /// 灵动岛紧凑态右侧的简短文本（图标类组件返回空字符串，由视图改用图标展示）
-    func compactTrailingText(at date: Date, metrics: IslandSystemMetrics = IslandSystemMetrics()) -> String {
-        let info = renderInfo(at: date, metrics: metrics)
+    /// 灵动岛展开态 / 卡片中使用的主数值文案：日期 / 时钟过长时回退为月日，其余直接用主文案
+    func displayValueText(at date: Date) -> String {
+        let info = renderInfo(at: date)
+        if kind == .date || kind == .clock {
+            return info.primary.count > 8 ? info.monthDayText : info.primary
+        }
+        return info.primary
+    }
+
+    /// 紧凑态右侧的简短文本（图标类组件返回空字符串，由视图改用图标展示）
+    func compactTrailingText(at date: Date) -> String {
+        let info = renderInfo(at: date)
         switch kind {
         case .icons:
             return ""
@@ -654,10 +622,6 @@ extension IslandComponent {
         case .text:
             // 自定义文字最多显示 4 个字，避免长标题撑宽胶囊
             return String(info.primary.prefix(4))
-        case .network:
-            return metrics.hasNetworkSample ? IslandMetricsFormat.compactSpeed(metrics.downloadBytesPerSecond) : "—"
-        case .memory:
-            return metrics.hasMemoryData ? IslandMetricsFormat.compactMemory(metrics.availableMemoryBytes) : "—"
         }
     }
 
@@ -667,11 +631,23 @@ extension IslandComponent {
         return "\(gregorian.component(.month, from: date))/\(gregorian.component(.day, from: date))"
     }
 
-    /// 实时活动状态刷新用的指纹：文案变化时才更新 ActivityKit 状态，减少无意义刷新
-    func liveFingerprint(at date: Date, metrics: IslandSystemMetrics = IslandSystemMetrics()) -> String {
-        let info = renderInfo(at: date, metrics: metrics)
-        let trailing = compactTrailingText(at: date, metrics: metrics)
+    /// 本地时区的日期键（yyyy-M-d），用于跨天判断
+    private static func dayKey(for date: Date) -> String {
+        let components = Calendar.current.dateComponents([.year, .month, .day], from: date)
+        return "\(components.year ?? 0)-\(components.month ?? 0)-\(components.day ?? 0)"
+    }
+
+    /// 实时活动状态刷新用的指纹：文案变化时才更新 ActivityKit 状态，减少无意义刷新。
+    /// 时钟 / 含时间的日期由系统托管文本按秒刷新，指纹只保留「天」粒度，
+    /// 避免前台每秒 / 每分钟重复下发状态。
+    func liveFingerprint(at date: Date) -> String {
+        let info = renderInfo(at: date)
         let badge = info.badge ?? ""
+        if usesLiveTimeText {
+            let day = Self.dayKey(for: date)
+            return "\(day)|\(info.secondary)|\(badge)|\(palette.rawValue)|\(kind.rawValue)"
+        }
+        let trailing = compactTrailingText(at: date)
         return "\(info.primary)|\(info.secondary)|\(trailing)|\(badge)|\(palette.rawValue)|\(kind.rawValue)"
     }
 }

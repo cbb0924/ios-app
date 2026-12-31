@@ -96,14 +96,14 @@ struct IslandStudioView: View {
         if router.selectedTab == .islandStudio {
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 VStack(spacing: 10) {
-                    IslandMockPill(spec: active, date: context.date, metrics: runtime.metrics)
-                    IslandMockExpanded(spec: active, date: context.date, metrics: runtime.metrics)
+                    IslandMockPill(spec: active, date: context.date)
+                    IslandMockExpanded(spec: active, date: context.date)
                 }
             }
         } else {
             VStack(spacing: 10) {
-                IslandMockPill(spec: active, date: runtime.minuteNow, metrics: runtime.metrics)
-                IslandMockExpanded(spec: active, date: runtime.minuteNow, metrics: runtime.metrics)
+                IslandMockPill(spec: active, date: runtime.minuteNow)
+                IslandMockExpanded(spec: active, date: runtime.minuteNow)
             }
         }
     }
@@ -150,7 +150,7 @@ struct IslandStudioView: View {
                 Text("工坊里还没有组件")
                     .font(theme.font(.subheadline, weight: .semibold))
                     .foregroundStyle(theme.textPrimary)
-                Text("点击上方「新建组件」，自定义图标、日期格式、农历日历、倒计时、文字签名、网速或内存，保存后即可在预览页生效到灵动岛。")
+                Text("点击上方「新建组件」，自定义图标、日期格式、农历日历、倒计时、时钟或文字签名，保存后即可在预览页生效到灵动岛。")
                     .font(theme.font(.footnote))
                     .foregroundStyle(theme.textSecondary)
                     .multilineTextAlignment(.center)
@@ -168,7 +168,7 @@ struct IslandStudioView: View {
             onEdit(component)
         } label: {
             VStack(alignment: .leading, spacing: 8) {
-                IslandCardView(spec: component, date: runtime.minuteNow, compact: true, metrics: runtime.metrics)
+                IslandCardView(spec: component, date: runtime.minuteNow, compact: true)
                     .frame(height: 116)
                     .overlay(alignment: .topTrailing) {
                         if isActive {

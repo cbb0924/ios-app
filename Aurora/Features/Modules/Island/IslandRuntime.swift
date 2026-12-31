@@ -3,6 +3,8 @@ import Foundation
 import SwiftUI
 import UIKit
 
+// 说明：实时活动的时钟 / 倒计时由系统托管文本刷新；日期 / 农历跨天由 `IslandMidnightRefresh` 后台唤醒更新。
+
 /// 灵动岛模块 / 组件工坊的备份载荷
 struct IslandBackup: Codable {
     var components: [IslandComponent] = []
@@ -16,8 +18,8 @@ struct IslandBackup: Codable {
 ///
 /// 负责管理用户自定义的组件列表、当前生效组件、实时活动同步与本地持久化。
 /// 所有计时器与实时活动都登记在 `BaseModuleRuntime`，切换模块时会被立即终止，不残留后台耗电任务。
-/// 为控制耗电与卡顿：时钟按秒只驱动界面预览（不发布全局状态），
-/// 网速 / 内存每 10 秒采样一次、实时活动每 30 秒同步一次。
+/// 为控制耗电与卡顿：时钟按秒只驱动界面预览（不发布全局状态）；
+/// 实时活动只在文案变化（主要是跨天）时更新，时钟 / 倒计时读数本身由系统托管文本逐秒刷新。
 @MainActor
 final class IslandRuntime: BaseModuleRuntime {
 
@@ -62,9 +64,6 @@ final class IslandRuntime: BaseModuleRuntime {
     /// 避免每秒发布状态导致整页 SwiftUI 重绘、影响滚动流畅度
     @Published private(set) var minuteNow: Date = Date()
 
-    /// 当前系统实时读数（网速 / 内存）
-    @Published private(set) var metrics: IslandSystemMetrics = IslandSystemMetrics()
-
     /// 用户上传的自定义图标（槽位名 → 完整尺寸 PNG 数据），供 App 内界面展示
     @Published private(set) var customIcons: [String: Data] = [:]
 
@@ -79,9 +78,6 @@ final class IslandRuntime: BaseModuleRuntime {
     /// 实时活动用的小尺寸图标缩略图（槽位名 → 32px PNG 数据）
     private var customIconThumbnails: [String: Data] = [:]
 
-    /// 网速 / 内存采样器
-    private var metricsSampler = IslandMetricsSampler()
-
     /// 状态恢复 / 初始化过程中不触发持久化与实时活动同步
     private var isRestoring = true
 
@@ -91,17 +87,8 @@ final class IslandRuntime: BaseModuleRuntime {
     /// 实时活动节拍计数（每秒 +1）
     private var liveTickCounter = 0
 
-    /// 网速 / 内存采样节拍计数（每秒 +1）
-    private var metricsTickCounter = 0
-
-    /// 采样间隔（秒）：每 10 秒一次，开销极小、不影响耗电
-    private static let metricsSampleInterval = 10
-
-    /// 普通组件的实时活动检查间隔（秒）
+    /// 实时活动的文案检查间隔（秒）：指纹只在跨天 / 改配置时变化，5 秒检查一次开销极小
     private static let liveCadence = 5
-
-    /// 网速 / 内存组件的实时活动同步间隔（秒）：读数本身每 10 秒才变，30 秒同步一次足够
-    private static let metricsLiveCadence = 30
 
     /// 公历日历（复用，避免重复创建）
     private static let gregorian = Calendar(identifier: .gregorian)
@@ -162,22 +149,20 @@ final class IslandRuntime: BaseModuleRuntime {
     // MARK: - 生命周期
 
     override func configure() {
-        // 每秒心跳：驱动粗粒度时间、系统读数采样与实时活动同步（不发布每秒变化的全局状态）
+        // 每秒心跳：驱动粗粒度时间与实时活动跨天检查（不发布每秒变化的全局状态）
         let timer = makeTimer(every: 1.0) { [weak self] in
             self?.tick()
         }
         register(timer: timer)
 
-        // 进入模块时先采样一次：内存读数立即可用，网速需要两次采样后得到速率
-        metrics = metricsSampler.sample(at: Date())
         // 模块启动时恢复上次生效的组件（若开启了实时活动）
         syncLiveActivity()
     }
 
     override func teardown() -> Int {
-        // 关闭模块时立即结束灵动岛活动，并取消后台刷新任务
+        // 关闭模块时立即结束灵动岛活动，并取消跨天后台刷新任务
         lastLiveFingerprint = ""
-        IslandBackgroundRefresh.cancel()
+        IslandMidnightRefresh.cancel()
         return islandLive.endImmediately() ? 1 : 0
     }
 
@@ -191,24 +176,14 @@ final class IslandRuntime: BaseModuleRuntime {
             minuteNow = date
         }
 
-        // 2. 网速 / 内存采样：进入模块 2 秒后先取一次速率，之后每 10 秒一次
-        metricsTickCounter += 1
-        if metricsTickCounter == 2 || metricsTickCounter % Self.metricsSampleInterval == 0 {
-            let sampled = metricsSampler.sample(at: date)
-            if sampled != metrics {
-                metrics = sampled
-            }
-        }
-
-        // 3. 实时活动同步：仅在内容变化时更新，且按组件类型使用不同节奏
+        // 2. 实时活动同步：仅在内容指纹变化（主要是跨天）时更新
         liveTickCounter += 1
         guard liveActivityEnabled, islandLive.isActive, let comp = activeComponent else { return }
-        let cadence = comp.kind.usesSystemMetrics ? Self.metricsLiveCadence : Self.liveCadence
-        guard liveTickCounter % cadence == 0 else { return }
-        let fingerprint = comp.liveFingerprint(at: date, metrics: metrics)
+        guard liveTickCounter % Self.liveCadence == 0 else { return }
+        let fingerprint = comp.liveFingerprint(at: date)
         guard fingerprint != lastLiveFingerprint else { return }
         lastLiveFingerprint = fingerprint
-        islandLive.update(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
+        islandLive.update(spec: comp, date: date, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
     }
 
     /// 根据当前生效组件与开关状态同步实时活动
@@ -216,26 +191,22 @@ final class IslandRuntime: BaseModuleRuntime {
         guard !isRestoring else { return }
         if liveActivityEnabled, let comp = activeComponent {
             let date = Date()
-            lastLiveFingerprint = comp.liveFingerprint(at: date, metrics: metrics)
-            islandLive.start(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
-            // 网速 / 内存组件登记系统后台刷新任务，退到后台后由系统择机唤醒更新
-            if comp.kind.usesSystemMetrics {
-                IslandBackgroundRefresh.schedule()
-            } else {
-                IslandBackgroundRefresh.cancel()
-            }
+            lastLiveFingerprint = comp.liveFingerprint(at: date)
+            islandLive.start(spec: comp, date: date, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
+            // 登记系统后台刷新任务：零点后唤醒一次，让日期 / 农历 / 倒计时天数在后台也能翻篇
+            IslandMidnightRefresh.schedule()
         } else {
             islandLive.end()
-            IslandBackgroundRefresh.cancel()
+            IslandMidnightRefresh.cancel()
         }
     }
 
-    /// 立即把当前生效组件的最新配置 / 读数 / 图标同步到实时活动（仅在活动进行中时生效）
+    /// 立即把当前生效组件的最新配置 / 图标同步到实时活动（仅在活动进行中时生效）
     private func refreshLiveActivityIfNeeded() {
         guard liveActivityEnabled, let comp = activeComponent else { return }
         let date = Date()
-        lastLiveFingerprint = comp.liveFingerprint(at: date, metrics: metrics)
-        islandLive.update(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
+        lastLiveFingerprint = comp.liveFingerprint(at: date)
+        islandLive.update(spec: comp, date: date, customIcons: liveIconPayload(for: comp), iconSize: iconSize)
     }
 
     // MARK: - 组件操作

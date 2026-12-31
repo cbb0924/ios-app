@@ -34,19 +34,18 @@
 - 只使用普通本地通知（`UNUserNotificationCenter`）：不申请闹钟权限、不占用系统闹钟，也不影响其它 App 的通知；暂停 / 重置 / 跳过 / 离开模块时会自动撤掉未触发的结束提醒。
 
 ### 4. 灵动岛组件模块（Island · 组件工坊）
-- **自定义很多组件**：在「工坊」新建 / 编辑 / 复制 / 置顶 / 删除任意数量的组件，支持 8 种内容类型：双图标、日期、农历日历、倒计时、时钟、文字签名、**网速**、**内存**；8 种配色（蜜桃 / 薄荷 / 天空 / 柠檬 / 香芋 / 奶油 / 墨黑 / 抹茶）。
-- **网速 / 内存组件（低功耗）**：网速显示实时下行 / 上行速率（读取 Wi-Fi 与蜂窝接口累计字节求差，不产生流量）；内存显示总内存、可用内存与已用内存。前台采样每 10 秒一次、实时活动每 30 秒同步一次；退到后台后由系统后台刷新（`BGAppRefreshTask`）择机唤醒采样并更新读数（最快约 15 分钟一次，耗电极低、非实时），切换模块后自动停止。
+- **自定义很多组件**：在「工坊」新建 / 编辑 / 复制 / 置顶 / 删除任意数量的组件，支持 6 种内容类型：双图标、日期、农历日历、倒计时、时钟、文字签名；8 种配色（蜜桃 / 薄荷 / 天空 / 柠檬 / 香芋 / 奶油 / 墨黑 / 抹茶）。
 - **日期与农历日历**：8 种日期格式（年月日+星期、月日+周几、纯日期、时间、月日+时间、仅星期……）；农历月日、干支生肖、公历节日、农历传统节日（春节 / 元宵 / 端午 / 中秋 / 除夕……）与二十四节气，全部由 `Shared/ChineseCalendar.swift` 按系统中文农历计算（按天缓存结果）。
 - **自定义图标（我的 → 图标栏位）**：在「我的」页签点击「图标栏位」进入独立的图标管理页：从相册选择图片即可**新增**一个自定义图标（独立槽位，不改动内置默认图标），支持更换图片、重命名与删除。内置 12 个默认图标始终可用且**不可删除**（标签「默认」）；被组件引用的图标带「使用中」标签，同样**不可删除**，需先在工坊更换组件图标。编辑器里的图标选择器会列出全部默认图标与自定义图标。实时活动状态受系统 4KB 限制，图标缩略图会自动按预算逐级压缩（缩小尺寸 / JPEG），确保自定义图标能在灵动岛与锁屏显示；只有实在放不下时才回退内置符号。也可以把同名图片放进 `Shared/IslandAssets.xcassets`（`island_cat` / `island_bunny` / `island_star` …）。桌面卡片受系统扩展沙盒限制，仍使用内置符号或资源目录图片。
 - **胶囊宽度受控**：紧凑态右侧文本使用短格式（日期显示为「12/31」、时钟只到分钟、文字最多 4 个字）并锁定 44pt 固定宽度，避免长文本把灵动岛胶囊撑成很长的黑条。
 - **图标大小可调**：「我的 → 灵动岛图标大小」用滑条调节图标在胶囊与展开态里的显示尺寸（14–26 pt，默认 18 pt），带实时预览，立即同步到灵动岛并随备份保存。
 - **胶囊布局可选**：组件编辑器「基础信息 → 胶囊布局」可选「图标在左 · 文字在右」（默认）或「文字在左 · 图标在右」，灵动岛胶囊与展开态同步镜像排列。
-- **留白动效**：紧凑态胶囊长度由系统固定（左右各约 52pt + 中间传感器区），无法通过缩短文字收窄；因此在两端留白处叠加轻量动效填充空黑区域，共 6 种可选：无动效 / 呼吸 / 涟漪 / 漂浮 / 流光 / 极光（默认呼吸）。由 `TimelineView(.animation)` 按系统时间驱动，不需要 App 每秒唤醒，开启「减弱动态效果」自动停用。
+- **挂后台也持续刷新**：时钟、含时间的日期与倒计时在实时活动与桌面卡片中改用系统托管文本（`Text(date, style: .time)`、`Text(timerInterval:countsDown:)`），由系统逐秒刷新，App 退到后台被挂起后也不会停住；日期、农历、节气节日与倒计时天数在零点通过 `IslandMidnightRefresh`（`BGAppRefreshTask`，系统择机唤醒）刷新实时活动，桌面卡片一次生成未来 7 天时间线按天自动切换，App 回到前台时运行时也会立即校正。
 - **展开态排版**：展开卡片内容统一内收（左右各 8pt、底部 6pt），反向布局副标题按类型使用最短文案并允许缩字，避免贴边裁切与省略号截断。
 - **App 内预览**：预览页可切换「灵动岛 / 锁屏 / 桌面」三种场景，实时显示紧凑胶囊、展开态、锁屏卡片与桌面卡片效果。
-- **一键生效**：点击「在灵动岛上生效」后，组件通过 ActivityKit 显示在真实灵动岛与锁屏；组件文案变化（分钟 / 倒计时 / 时钟）会自动刷新，切换模块立即结束活动。
-- **桌面卡片**：桌面添加「灵动岛卡片」小组件，长按可选择内容类型（含网速 / 内存）、主 / 副图标、标题文案、日期格式、配色与倒计时目标日期（使用 AppIntents 配置，无需 App Group）。
-- **数据备份**：「我的」页签支持导出 / 导入该模块全部组件配置的 JSON 备份。
+- **一键生效**：点击「在灵动岛上生效」后，组件通过 ActivityKit 显示在真实灵动岛与锁屏；切换模块立即结束活动并取消跨天刷新任务。
+- **桌面卡片**：桌面添加「灵动岛卡片」小组件，长按可选择内容类型、主 / 副图标、标题文案、日期格式、配色与倒计时目标日期（使用 AppIntents 配置，无需 App Group）。
+- **数据备份**：「我的」页签支持导出 / 导入该模块全部组件配置的 JSON 备份；旧版本保存的「网速 / 内存」组件与「留白动效」设置在升级后自动兼容 / 忽略。
 
 ### 4.1 更新记录
 - 任意模块的「我的」页签都有一张「更新记录」入口卡片，**点击后进入独立的更新记录页面**（不再把全部记录直接平铺在「我的」页签），页面按时间倒序展示每次更新内容，可点击展开 / 收起。
@@ -75,11 +74,12 @@
 ```
 .
 ├── project.yml                  # XcodeGen 工程描述（生成 Aurora.xcodeproj）
+├── Aurora.xcodeproj/            # XcodeGen 生成的 Xcode 工程（已入库，可直接用 Xcode 打开）
+├── UniAppIos.iml / .idea/       # 共享 IDEA 项目模块配置（源码目录 Aurora / Shared / AuroraWidgets）
 ├── Shared/                      # 主 App 与小组件扩展共享代码
 │   ├── AuroraActivityAttributes.swift   # 专注 / 律动实时活动数据模型
 │   ├── IslandActivityAttributes.swift   # 自定义灵动岛组件实时活动数据模型
 │   ├── IslandModels.swift       # 组件模型：内容类型 / 日期格式 / 配色 / 图标目录 / 渲染文案
-│   ├── IslandMetrics.swift      # 网速 / 内存读数模型、格式化与采样器（getifaddrs + host_statistics64）
 │   ├── IslandCustomIcons.swift  # 自定义图标环境值与解码缓存
 │   ├── IslandViews.swift        # 组件卡片与灵动岛零件（App 预览 / 锁屏 / 桌面共用）
 │   ├── ChineseCalendar.swift    # 农历、干支生肖、节日、二十四节气计算
@@ -94,7 +94,7 @@
 │   │   ├── Models/              # 路由模型 DetailPayload、App 更新记录 AppChangelog
 │   │   ├── Navigation/          # ModuleRouter（每页签独立导航栈）
 │   │   ├── Lifecycle/           # BaseModuleRuntime / ModuleFactory
-│   │   ├── Services/            # 设置、触感、轻提示、实时活动、自定义图标存储、模块数据备份与本地持久化
+│   │   ├── Services/            # 设置、触感、轻提示、实时活动、自定义图标存储、零点跨天刷新、模块数据备份与本地持久化
 │   │   └── Support/             # 通用小工具
 │   ├── DesignSystem/            # 自研 UI 控件
 │   └── Features/
@@ -112,15 +112,21 @@
 └── .github/workflows/ios-build.yml  # CI：生成工程 → 编译 → 打包未签名 IPA → 上传/发布
 ```
 
-## 本地构建
+## 本地构建与 IDE 打开
 
-环境要求：macOS + Xcode 16 及以上、[XcodeGen](https://github.com/yonaskolb/XcodeGen)。
+环境要求：macOS + Xcode 16 及以上。仓库已提交 `Aurora.xcodeproj` 与两份 `Info.plist`，可以直接打开；修改了文件结构或 `project.yml` 后再用 [XcodeGen](https://github.com/yonaskolb/XcodeGen) 重新生成：
 
 ```bash
+open Aurora.xcodeproj
+# 需要同步新增 / 删除的文件时：
 brew install xcodegen
 xcodegen generate
-open Aurora.xcodeproj
 ```
+
+### 用 IntelliJ IDEA 打开（Windows）
+- 仓库已包含共享的 IDEA 项目配置：`UniAppIos.iml` + `.idea/modules.xml`（把 `Aurora`、`Shared`、`AuroraWidgets` 标记为源码目录），仅忽略 `workspace.xml` 等个人文件。**用 IDEA 重新打开项目目录（或 File → Reload All from Disk）即可识别为项目模块**。
+- 原因说明：这是 XcodeGen / Xcode 工程，原先仓库里只有 `project.yml`，既没有 `Aurora.xcodeproj`，也没有 IDEA 的模块描述；再加上 IntelliJ IDEA 2023.3 本身不带 Swift / iOS 工具链且运行在 Windows，无法编译或运行 iOS App（Swift 文件只能作为文本浏览 / 编辑）。
+- 实际构建请使用 macOS + Xcode 或在 GitHub Actions 上自动构建；IDEA 仅用于查看与编辑代码。git 远端已配置为 HTTPS 地址（`https://github.com/cbb0924/ios-app.git`），本机凭据可直接 fetch / pull。
 
 未签名 IPA 的命令行构建方式与 CI 一致（见 `.github/workflows/ios-build.yml`），核心命令：
 

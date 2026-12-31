@@ -6,14 +6,16 @@ import WidgetKit
 ///
 /// 主 App 的灵动岛模块通过 `IslandLiveActivityController` 发起活动，
 /// 这里负责渲染真实灵动岛的展开态、紧凑态、最小态以及锁屏 / 通知中心卡片。
-/// 网速 / 内存读数、自定义图标缩略图、图标大小设置都随活动状态传入，并注入到视图环境中。
+///
+/// 时钟、含时间的日期与倒计时使用 `live: true` 的系统托管文本：
+/// 由系统按秒刷新，App 退到后台被挂起后仍会继续走动；
+/// 日期 / 农历 / 节气 / 倒计时天数在跨天时由 `IslandMidnightRefresh` 后台刷新状态。
 struct IslandLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: IslandActivityAttributes.self) { context in
             IslandLockScreenLiveView(
                 spec: context.state.spec,
                 date: context.state.updatedAt,
-                metrics: context.state.metrics ?? IslandSystemMetrics(),
                 customIcons: context.state.customIcons ?? [:],
                 iconSize: CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize))
             )
@@ -26,7 +28,7 @@ struct IslandLiveActivityWidget: Widget {
                     IslandExpandedLeadingSlot(
                         spec: context.state.spec,
                         date: context.state.updatedAt,
-                        metrics: context.state.metrics ?? IslandSystemMetrics()
+                        live: true
                     )
                     .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
                     .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
@@ -36,7 +38,7 @@ struct IslandLiveActivityWidget: Widget {
                     IslandExpandedTrailingSlot(
                         spec: context.state.spec,
                         date: context.state.updatedAt,
-                        metrics: context.state.metrics ?? IslandSystemMetrics()
+                        live: true
                     )
                     .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
                     .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
@@ -44,8 +46,7 @@ struct IslandLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     IslandExpandedBottom(
                         spec: context.state.spec,
-                        date: context.state.updatedAt,
-                        metrics: context.state.metrics ?? IslandSystemMetrics()
+                        date: context.state.updatedAt
                     )
                     .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
                     .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
@@ -54,7 +55,7 @@ struct IslandLiveActivityWidget: Widget {
                 IslandCompactLeading(
                     spec: context.state.spec,
                     date: context.state.updatedAt,
-                    metrics: context.state.metrics ?? IslandSystemMetrics()
+                    live: true
                 )
                 .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
                 .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
@@ -62,7 +63,7 @@ struct IslandLiveActivityWidget: Widget {
                 IslandCompactTrailing(
                     spec: context.state.spec,
                     date: context.state.updatedAt,
-                    metrics: context.state.metrics ?? IslandSystemMetrics()
+                    live: true
                 )
                 .environment(\.islandCustomIcons, context.state.customIcons ?? [:])
                 .environment(\.islandIconSize, CGFloat(context.state.iconSize ?? Double(IslandIconMetrics.defaultSize)))
@@ -81,15 +82,13 @@ struct IslandLiveActivityWidget: Widget {
 struct IslandLockScreenLiveView: View {
     let spec: IslandComponent
     let date: Date
-    /// 网速 / 内存等系统读数
-    var metrics: IslandSystemMetrics = IslandSystemMetrics()
     /// 自定义图标缩略图（槽位名 → PNG 数据）
     var customIcons: [String: Data] = [:]
     /// 图标尺寸设置（pt）
     var iconSize: CGFloat = IslandIconMetrics.defaultSize
 
     var body: some View {
-        IslandCardView(spec: spec, date: date, metrics: metrics)
+        IslandCardView(spec: spec, date: date, live: true)
             .environment(\.islandCustomIcons, customIcons)
             .environment(\.islandIconSize, iconSize)
             .frame(height: 122)

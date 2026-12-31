@@ -131,8 +131,8 @@ struct IslandPreviewView: View {
     /// 场景一：灵动岛胶囊与展开态
     private func islandScene(component: IslandComponent, date: Date) -> some View {
         VStack(spacing: 12) {
-            IslandMockPill(spec: component, date: date, metrics: runtime.metrics)
-            IslandMockExpanded(spec: component, date: date, metrics: runtime.metrics)
+            IslandMockPill(spec: component, date: date)
+            IslandMockExpanded(spec: component, date: date)
             Text("上方为紧凑胶囊，下方为展开态；在真机上长按灵动岛即可展开")
                 .font(theme.font(.caption2))
                 .foregroundStyle(theme.textTertiary)
@@ -161,7 +161,7 @@ struct IslandPreviewView: View {
             Text(dateText(date))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.72))
-            IslandCardView(spec: component, date: date, metrics: runtime.metrics)
+            IslandCardView(spec: component, date: date)
                 .frame(height: 124)
                 .padding(.top, 12)
             Text("锁屏上会显示同一套组件卡片")
@@ -193,7 +193,7 @@ struct IslandPreviewView: View {
                 }
             }
             HStack(alignment: .top, spacing: 12) {
-                IslandCardView(spec: component, date: date, compact: true, metrics: runtime.metrics)
+                IslandCardView(spec: component, date: date, compact: true)
                     .frame(width: 148, height: 148)
                 VStack(spacing: 10) {
                     ForEach(0..<3) { _ in

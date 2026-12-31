@@ -110,7 +110,6 @@ struct IslandMeView: View {
                         IslandMockPill(
                             spec: preview,
                             date: runtime.minuteNow,
-                            metrics: runtime.metrics,
                             iconSize: CGFloat(runtime.iconSize)
                         )
                         .frame(maxWidth: .infinity)

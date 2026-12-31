@@ -10,8 +10,8 @@ struct AuroraApp: App {
     @StateObject private var env = AppEnvironment()
 
     init() {
-        // 注册后台刷新任务：用于网速 / 内存组件的低频后台更新
-        IslandBackgroundRefresh.register()
+        // 注册后台刷新任务：零点后更新灵动岛的日期 / 农历 / 倒计时天数
+        IslandMidnightRefresh.register()
     }
 
     var body: some Scene {

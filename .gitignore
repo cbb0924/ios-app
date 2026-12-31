@@ -1,9 +1,15 @@
 # macOS / IDE
 .DS_Store
-.idea/
 
-# Xcode 工程由 XcodeGen 根据 project.yml 生成
-Aurora.xcodeproj/
+# IDEA：共享项目配置（.idea/modules.xml、vcs.xml、misc.xml）与 UniAppIos.iml 入库，
+# 这样用 IDEA 打开目录时能识别为一个完整项目；仅忽略个人工作区等本机文件
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/httpRequests/
+
+# Xcode 用户数据（Aurora.xcodeproj 工程文件本身入库，可直接打开；XcodeGen 仍会按 project.yml 重新生成）
 xcuserdata/
 *.xcuserstate
 DerivedData/
@@ -14,10 +20,6 @@ build.log
 dist/
 Payload/
 *.ipa
-
-# 由 XcodeGen 生成的 Info.plist
-Aurora/Info.plist
-AuroraWidgets/Info.plist
 
 # 本地临时抓取文件
 .workbuddy/tmp/

@@ -6,6 +6,8 @@ import Foundation
 ///
 /// 与专注 / 律动模块的 `LiveActivityController` 相互独立：
 /// 只负责把用户选中的组件配置同步到灵动岛与锁屏，模块关闭时立即结束活动。
+/// 时钟与倒计时由系统托管文本（`Text(timerInterval:)` / `Text(date, style:)`）刷新，
+/// 因此前台不需要频繁更新状态；只在文案变化或跨天时才下发新的 `ContentState`。
 @MainActor
 final class IslandLiveActivityController: ObservableObject {
 
@@ -30,18 +32,16 @@ final class IslandLiveActivityController: ObservableObject {
     /// - Parameters:
     ///   - spec: 组件配置
     ///   - date: 当前时间（扩展据此计算日期 / 农历）
-    ///   - metrics: 网速 / 内存等实时读数
     ///   - customIcons: 自定义图标缩略图（槽位名 → PNG 数据）
     ///   - iconSize: 图标显示尺寸（pt）
     func start(
         spec: IslandComponent,
         date: Date,
-        metrics: IslandSystemMetrics = IslandSystemMetrics(),
         customIcons: [String: Data] = [:],
         iconSize: Double = Double(IslandIconMetrics.defaultSize)
     ) {
         guard isSupported else { return }
-        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
+        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
 
         // 已有活动时直接更新，避免灵动岛上出现重复的卡片
         if let existing = activity {
@@ -64,34 +64,33 @@ final class IslandLiveActivityController: ObservableObject {
 
     // MARK: - 更新
 
-    /// 更新组件内容、实时读数与自定义图标（仅在活动存在时生效）
+    /// 更新组件内容与自定义图标（仅在活动存在时生效）
     func update(
         spec: IslandComponent,
         date: Date,
-        metrics: IslandSystemMetrics = IslandSystemMetrics(),
         customIcons: [String: Data] = [:],
         iconSize: Double = Double(IslandIconMetrics.defaultSize)
     ) {
         guard let activity else { return }
-        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
+        let content = ActivityContent(state: Self.makeState(spec: spec, date: date, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
         Task { await activity.update(content) }
     }
 
-    // MARK: - 后台刷新
+    // MARK: - 后台跨天刷新
 
-    /// 后台刷新：把最新读数更新到当前所有正在显示的组件实时活动上（不需要持有活动实例）
+    /// 跨天刷新：用当前时间重新生成状态，更新当前所有正在显示的组件实时活动（不需要持有活动实例）。
+    /// 由 `IslandMidnightRefresh` 在零点后通过系统后台刷新任务调用。
     /// - Returns: 是否找到了可更新的活动
     @discardableResult
     static func updateAllActive(
         spec: IslandComponent,
         date: Date,
-        metrics: IslandSystemMetrics,
         customIcons: [String: Data] = [:],
         iconSize: Double = Double(IslandIconMetrics.defaultSize)
     ) async -> Bool {
         let activities = Activity<IslandActivityAttributes>.activities
         guard !activities.isEmpty else { return false }
-        let content = ActivityContent(state: makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
+        let content = ActivityContent(state: makeState(spec: spec, date: date, customIcons: customIcons, iconSize: iconSize), staleDate: nil)
         for activity in activities {
             await activity.update(content)
         }
@@ -107,14 +106,12 @@ final class IslandLiveActivityController: ObservableObject {
     private static func makeState(
         spec: IslandComponent,
         date: Date,
-        metrics: IslandSystemMetrics,
         customIcons: [String: Data],
         iconSize: Double
     ) -> IslandActivityAttributes.ContentState {
         let state = IslandActivityAttributes.ContentState(
             spec: spec,
             updatedAt: date,
-            metrics: metrics,
             customIcons: nil,
             iconSize: iconSize
         )

@@ -4,8 +4,9 @@
 1. 代码结构工整、层次分明：视图 / 运行时 / 服务 / 模型 / 设计系统各归其位；公共复用放 Core 或 Features/Common；每个文件只做一件事。新增 Swift 文件要确认 XcodeGen 的 `project.yml` sources 能自动包含（按目录通配）。
 2. 中文注释：类型、关键方法、复杂逻辑写中文文档注释；UI 文案用简体中文。
 3. 模块隔离：Focus / Pulse / Vault 的视图、主题、Runtime、数据存储互相独立，不直接引用彼此内部类型；跨模块交互只通过 AppEnvironment / ModuleRouter。所有后台资源（Timer、Task、Combine 订阅、通知监听、Live Activity）必须登记到 BaseModuleRuntime，切换模块时 shutdown() 一次性清空并销毁旧视图树。
-4. 每次改完：git commit → git push origin main（SSH 已可用）→ 等 GitHub Actions 构建 → 下载生成的未签名 IPA 到本地 dist/ 并交付。
+4. 每次改完：git commit → 推送到 origin main → 等 GitHub Actions 构建 → 下载生成的未签名 IPA 到本地 dist/ 并交付。本机（Windows）SSH 到 github.com 不通，origin 已改为 HTTPS（`https://github.com/cbb0924/ios-app.git`）；直连 git push 偶发 502 时改用 GitHub Git Data API 推送脚本。
 5. 更新记录（2026-12-31 用户要求）：每次更新改动都要写进更新记录 —— 在 `Aurora/Core/Models/AppChangelog.swift` 的 `AppChangelog.entries` 最前面追加一条（日期 + 标题 + 条目），四个模块「我的」页签的「更新记录」卡片会自动展示。
+6. IDEA 识别：仓库需保留共享的 `UniAppIos.iml` + `.idea/modules.xml` / `vcs.xml` / `misc.xml`（`.gitignore` 只忽略 workspace.xml 等个人文件）；`Aurora.xcodeproj` 与 `Aurora/Info.plist`、`AuroraWidgets/Info.plist` 已入库（由 CI 的 `Aurora-xcodeproj` artifact 同步），新增 / 删除源文件后需用 XcodeGen 重新生成工程并同步。IntelliJ IDEA 2023.3 + Windows 没有 Swift / iOS 工具链，只能浏览编辑，不能本地编译，构建仍走 CI。
 
 ## 项目信息
 - 仓库：git@github.com:cbb0924/ios-app.git（main）
@@ -14,3 +15,5 @@
 - 本机 Windows 无 Swift 工具链，本地只能做语法检查；真正编译验证依赖 GitHub Actions。
 - 本机未安装 gh CLI；可用 GitHub 公开 REST API（curl）查询 Actions 运行状态并从 Release 下载 IPA（Release 资产无需鉴权）。
 - `.workbuddy/` 目录需要纳入版本库（2026-12-31 用户要求，已从 .gitignore 移除）。
+- 灵动岛组件类型：双图标 / 日期 / 农历日历 / 倒计时 / 时钟 / 文字签名（网速、内存与「留白动效」已按用户要求下线，旧数据在 `IslandContentKind.init(from:)` 自动迁移为农历日历）。
+- 后台刷新约定：实时活动 / 桌面小组件里的时钟、含时间的日期、倒计时用系统托管文本（`Text(date, style: .time)`、`Text(timerInterval:countsDown:)`）；日期 / 农历 / 节气 / 倒计时天数由 `IslandMidnightRefresh`（BGAppRefreshTask，标识 `com.cbb0924.aurora.island.refresh`，最早下一个本地零点）跨天刷新实时活动，桌面卡片一次生成未来 7 天时间线。App 内预览保持 `live: false` 用静态文案 + `TimelineView`。
