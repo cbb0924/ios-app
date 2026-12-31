@@ -46,6 +46,7 @@ struct IslandEditorView: View {
                             metricsCard
                         }
                         paletteCard
+                        animationCard
                         saveButton
                     }
                     .padding(.horizontal, 20)
@@ -417,6 +418,64 @@ struct IslandEditorView: View {
             }
         }
         .buttonStyle(.plain)
+    }
+
+    // MARK: - 留白动效
+
+    /// 胶囊留白动效：紧凑态胶囊长度由系统固定，用轻量动效填充两端没有内容的黑色区域
+    private var animationCard: some View {
+        AuroraCard(padding: 16) {
+            VStack(alignment: .leading, spacing: 12) {
+                SectionHeader(
+                    title: "留白动效",
+                    subtitle: "紧凑态胶囊长度由系统固定，用轻量动效填充两端留白"
+                )
+                LazyVGrid(
+                    columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)],
+                    spacing: 8
+                ) {
+                    ForEach(IslandAnimationStyle.allCases) { style in
+                        animationButton(style)
+                    }
+                }
+                Text(draft.resolvedAnimation.detail + "。可在上方「实时预览」查看效果；开启系统「减弱动态效果」后会自动停用。")
+                    .font(theme.font(.caption2))
+                    .foregroundStyle(theme.textTertiary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func animationButton(_ style: IslandAnimationStyle) -> some View {
+        let selected = draft.resolvedAnimation == style
+        return Button {
+            Haptics.selection()
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                draft.animation = style
+            }
+        } label: {
+            VStack(spacing: 5) {
+                Image(systemName: style.symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(selected ? theme.accent : theme.textSecondary)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        (selected ? theme.accent.opacity(0.14) : theme.track.opacity(0.45)),
+                        in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(selected ? theme.accent.opacity(0.55) : theme.cardBorder, lineWidth: 1)
+                    )
+                Text(style.title)
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(selected ? theme.accent : theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(style.title)
+        .accessibilityHint(style.detail)
     }
 
     // MARK: - 保存

@@ -18,7 +18,7 @@ struct IslandMockPill: View {
             IslandCompactTrailing(spec: spec, date: date, metrics: metrics)
         }
         .padding(.horizontal, 13)
-        .frame(width: 166, height: 42)
+        .frame(width: 196, height: 42)
         .background(Color.black, in: Capsule())
         .overlay(Capsule().strokeBorder(Color.white.opacity(0.08), lineWidth: 1))
         .shadow(color: Color.black.opacity(0.28), radius: 10, x: 0, y: 5)

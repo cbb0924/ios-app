@@ -322,10 +322,13 @@ struct IslandCompactLeading: View {
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        if spec.isIconTrailing {
-            IslandCompactText(spec: spec, date: date, metrics: metrics)
-        } else {
-            IslandCompactIcon(spec: spec)
+        // 用动效容器包住内容：文字 / 图标本身不动，两侧留白由背景动效填补
+        IslandAnimatedSlot(style: spec.resolvedAnimation, accent: spec.palette.accentColor) {
+            if spec.isIconTrailing {
+                IslandCompactText(spec: spec, date: date, metrics: metrics)
+            } else {
+                IslandCompactIcon(spec: spec)
+            }
         }
     }
 }
@@ -338,12 +341,14 @@ struct IslandCompactTrailing: View {
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        if spec.isIconTrailing {
-            IslandCompactIcon(spec: spec)
-        } else if spec.kind == .icons {
-            IslandCompactIcon(spec: spec, usesTrailingIcon: true)
-        } else {
-            IslandCompactText(spec: spec, date: date, metrics: metrics)
+        IslandAnimatedSlot(style: spec.resolvedAnimation, accent: spec.palette.accentColor) {
+            if spec.isIconTrailing {
+                IslandCompactIcon(spec: spec)
+            } else if spec.kind == .icons {
+                IslandCompactIcon(spec: spec, usesTrailingIcon: true)
+            } else {
+                IslandCompactText(spec: spec, date: date, metrics: metrics)
+            }
         }
     }
 }
@@ -429,6 +434,12 @@ struct IslandExpandedTrailing: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.white.opacity(0.64))
                         .lineLimit(1)
+                } else if spec.kind == .clock {
+                    // 时钟的副标题用星期，农历留给图标块，避免两处重复
+                    Text(info.weekdayShort)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.64))
+                        .lineLimit(1)
                 } else if !spec.kind.usesSystemMetrics {
                     Text(info.lunarText)
                         .font(.system(size: 10, weight: .medium))
@@ -459,23 +470,46 @@ struct IslandExpandedReversedTrailing: View {
 
     var body: some View {
         let info = spec.renderInfo(at: date, metrics: metrics)
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             VStack(alignment: .trailing, spacing: 1) {
                 Text(spec.name.isEmpty ? spec.kind.title : spec.name)
                     .font(.system(size: 14, weight: .bold, design: .rounded))
                     .foregroundStyle(.white)
                     .lineLimit(1)
-                Text(islandExpandedSubtitle(spec: spec, info: info))
+                    .minimumScaleFactor(0.8)
+                Text(reversedSubtitle(info: info))
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.white.opacity(0.64))
                     .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
+            .layoutPriority(1)
             ZStack {
                 Circle()
                     .fill(spec.palette.accentColor.opacity(0.22))
-                    .frame(width: iconSize + 16, height: iconSize + 16)
-                IslandIconView(iconID: spec.leadingIcon, size: iconSize + 3, tint: spec.palette.accentColor)
+                    .frame(width: iconSize + 14, height: iconSize + 14)
+                IslandIconView(iconID: spec.leadingIcon, size: iconSize + 2, tint: spec.palette.accentColor)
             }
+        }
+    }
+
+    /// 反向布局图标块的副标题：优先给最短的等价文案，避免在窄区域里被截断
+    private func reversedSubtitle(info: IslandRenderInfo) -> String {
+        switch spec.kind {
+        case .clock:
+            // 日期已由底部区域展示，这里只放月日
+            return info.monthDayText
+        case .date:
+            return info.weekdayShort
+        case .countdown:
+            return info.lunarText
+        case .network, .memory:
+            return info.secondary
+        case .icons, .text:
+            let sub = info.secondary.trimmingCharacters(in: .whitespacesAndNewlines)
+            return sub.isEmpty ? info.lunarText : sub
+        case .calendar:
+            return info.lunarText
         }
     }
 }
@@ -488,11 +522,15 @@ struct IslandExpandedLeadingSlot: View {
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        if spec.isIconTrailing {
-            IslandExpandedTrailing(spec: spec, date: date, metrics: metrics, alignment: .leading)
-        } else {
-            IslandExpandedLeading(spec: spec, date: date, metrics: metrics)
+        Group {
+            if spec.isIconTrailing {
+                IslandExpandedTrailing(spec: spec, date: date, metrics: metrics, alignment: .leading)
+            } else {
+                IslandExpandedLeading(spec: spec, date: date, metrics: metrics)
+            }
         }
+        // 展开态卡片上内容贴边会被系统圆角裁到，统一往内收一点
+        .padding(.leading, 8)
     }
 }
 
@@ -504,11 +542,15 @@ struct IslandExpandedTrailingSlot: View {
     var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        if spec.isIconTrailing {
-            IslandExpandedReversedTrailing(spec: spec, date: date, metrics: metrics)
-        } else {
-            IslandExpandedTrailing(spec: spec, date: date, metrics: metrics)
+        Group {
+            if spec.isIconTrailing {
+                IslandExpandedReversedTrailing(spec: spec, date: date, metrics: metrics)
+            } else {
+                IslandExpandedTrailing(spec: spec, date: date, metrics: metrics)
+            }
         }
+        // 展开态卡片上内容贴边会被系统圆角裁到，统一往内收一点
+        .padding(.trailing, 8)
     }
 }
 
@@ -538,6 +580,7 @@ struct IslandExpandedBottom: View {
                     .lineLimit(1)
             }
         }
+        .padding(.horizontal, 6)
     }
 
     private func bottomLine(info: IslandRenderInfo) -> String {

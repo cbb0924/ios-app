@@ -381,6 +381,11 @@ struct IslandComponent: Identifiable, Codable, Hashable {
     var createdAt: Date = Date()
     /// 胶囊布局（可选以兼容旧数据；nil 视作「图标在左」）
     var capsuleLayout: IslandCapsuleLayout? = nil
+    /// 胶囊留白区域的动效（可选以兼容旧数据；nil 视作默认「呼吸」）
+    var animation: IslandAnimationStyle? = nil
+
+    /// 实际生效的留白动效：未设置时默认「呼吸」，让新旧组件都自带一点灵动感
+    var resolvedAnimation: IslandAnimationStyle { animation ?? .breathe }
 
     /// 是否采用「文字在左、图标在右」的胶囊布局（双图标组件没有文字信息，始终不反向）
     var isIconTrailing: Bool {
