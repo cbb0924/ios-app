@@ -1,6 +1,10 @@
-# Aurora · 多模块 iOS App（SwiftUI）
+# 小笼包（Aurora）· 多模块 iOS App（SwiftUI）
 
 一个用 Swift 编写的 iOS 多模块应用：在同一个 App 里内置「专注 Focus / 律动 Pulse / 账本 Vault」三个风格迥异的模块，切换模块就像切换到另一个全新的 App，并且会立即终止上一个模块的全部后台任务与进程。支持灵动岛 / 锁屏实时活动、桌面小组件、全局可拖动侧边栏，以及一整套自研的 UI 控件库。
+
+> 应用显示名称为「小笼包」，图标为清新风格的小笼包；工程代号 / Scheme 仍为 Aurora。
+>
+> 三个模块默认**没有任何示例数据**：账单、账户、任务、训练课程都由用户自己新增与维护，数据实时保存在本机，并支持**导出 / 导入 JSON 备份**；列表项支持长按**编辑 / 置顶 / 删除**。
 
 ## 功能一览
 
@@ -53,7 +57,7 @@
 │   │   ├── Models/              # 路由模型 DetailPayload
 │   │   ├── Navigation/          # ModuleRouter（每页签独立导航栈）
 │   │   ├── Lifecycle/           # BaseModuleRuntime / ModuleFactory
-│   │   ├── Services/            # 设置、触感、轻提示、实时活动控制器
+│   │   ├── Services/            # 设置、触感、轻提示、实时活动、模块数据备份与本地持久化
 │   │   └── Support/             # 通用小工具
 │   ├── DesignSystem/            # 自研 UI 控件
 │   └── Features/
@@ -65,7 +69,8 @@
 │           └── Vault/           # 账本模块（暖米鎏金 · 通栏页签栏）
 ├── AuroraWidgets/               # 小组件扩展（3 个桌面小组件 + 灵动岛 UI）
 ├── Aurora/Resources/Assets.xcassets
-├── scripts/make_icon.py         # 生成 App 图标
+├── scripts/make_icon.py         # 生成小笼包 App 图标
+├── scripts/icon_source.png      # 小笼包图标原图
 └── .github/workflows/ios-build.yml  # CI：生成工程 → 编译 → 打包未签名 IPA → 上传/发布
 ```
 

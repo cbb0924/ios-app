@@ -6,6 +6,7 @@ struct VaultLedgerView: View {
     @ObservedObject var runtime: VaultRuntime
 
     @State private var showAddSheet = false
+    @State private var editingTransaction: VaultTransaction?
 
     private let filterOptions = ["全部", "支出", "收入"]
 
@@ -32,7 +33,30 @@ struct VaultLedgerView: View {
                 .accessibilityLabel("记一笔")
             }
 
-            if runtime.filteredTransactions.isEmpty {
+            if !runtime.transactions.isEmpty {
+                Text("长按任意账单可编辑、置顶或删除")
+                    .font(theme.font(.caption2))
+                    .foregroundStyle(theme.textTertiary)
+            }
+
+            if runtime.transactions.isEmpty {
+                AuroraCard(padding: 20) {
+                    VStack(spacing: 10) {
+                        Image(systemName: "doc.badge.plus")
+                            .font(.system(size: 28, weight: .semibold))
+                            .foregroundStyle(theme.accent)
+                        Text("还没有账单记录")
+                            .font(theme.font(.subheadline, weight: .semibold))
+                            .foregroundStyle(theme.textPrimary)
+                        Text("点击右上角 + 记一笔，支出和收入都可以记录，数据只保存在本机")
+                            .font(theme.font(.caption))
+                            .foregroundStyle(theme.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            } else if runtime.filteredTransactions.isEmpty {
                 AuroraCard(padding: 20) {
                     Text("这个筛选条件下还没有记录，点击右上角 + 记一笔吧")
                         .font(theme.font(.subheadline))
@@ -55,7 +79,10 @@ struct VaultLedgerView: View {
         }
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: runtime.transactions)
         .sheet(isPresented: $showAddSheet) {
-            AddTransactionSheet(runtime: runtime)
+            AddTransactionSheet(runtime: runtime, defaultIncome: runtime.filterIndex == 2)
+        }
+        .sheet(item: $editingTransaction) { item in
+            AddTransactionSheet(runtime: runtime, editing: item)
         }
     }
 
@@ -73,10 +100,17 @@ struct VaultLedgerView: View {
                     .foregroundStyle(tint)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.title)
-                    .font(theme.font(.subheadline, weight: .semibold))
-                    .foregroundStyle(theme.textPrimary)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    if item.isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(theme.accent)
+                    }
+                    Text(item.title)
+                        .font(theme.font(.subheadline, weight: .semibold))
+                        .foregroundStyle(theme.textPrimary)
+                        .lineLimit(1)
+                }
                 Text("\(item.category.title) · \(runtime.timeText(item.date))")
                     .font(theme.font(.caption2))
                     .foregroundStyle(theme.textTertiary)
@@ -89,11 +123,7 @@ struct VaultLedgerView: View {
                     .monospacedDigit()
                     .lineLimit(1)
                 Menu {
-                    Button(role: .destructive) {
-                        runtime.deleteTransaction(item)
-                    } label: {
-                        Label("删除记录", systemImage: "trash")
-                    }
+                    transactionMenuItems(item)
                 } label: {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 12, weight: .bold))
@@ -103,24 +133,85 @@ struct VaultLedgerView: View {
             }
         }
         .padding(.vertical, 8)
+        .contentShape(Rectangle())
+        .contextMenu {
+            transactionMenuItems(item)
+        }
+    }
+
+    @ViewBuilder
+    private func transactionMenuItems(_ item: VaultTransaction) -> some View {
+        Button {
+            editingTransaction = item
+        } label: {
+            Label("编辑", systemImage: "square.and.pencil")
+        }
+        Button {
+            runtime.toggleTransactionPin(item)
+        } label: {
+            Label(item.isPinned ? "取消置顶" : "置顶", systemImage: item.isPinned ? "pin.slash" : "pin")
+        }
+        Button(role: .destructive) {
+            runtime.deleteTransaction(item)
+        } label: {
+            Label("删除", systemImage: "trash")
+        }
     }
 }
 
-/// 记一笔弹层
+/// 记一笔 / 编辑账单弹层
 struct AddTransactionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.auroraTheme) private var theme
     @ObservedObject var runtime: VaultRuntime
+    let editing: VaultTransaction?
 
-    @State private var title = ""
-    @State private var amountText = ""
-    @State private var category: VaultCategory = .food
-    @State private var isIncome = false
+    @State private var title: String
+    @State private var amountText: String
+    @State private var category: VaultCategory
+    @State private var isIncome: Bool
+    @State private var date: Date
+
+    init(runtime: VaultRuntime, editing: VaultTransaction? = nil, defaultIncome: Bool = false) {
+        self.runtime = runtime
+        self.editing = editing
+        _title = State(initialValue: editing?.title ?? "")
+        _amountText = State(initialValue: editing.map { Self.formatAmount($0.amount) } ?? "")
+        _category = State(initialValue: editing?.category ?? (defaultIncome ? .salary : .food))
+        _isIncome = State(initialValue: editing?.isIncome ?? defaultIncome)
+        _date = State(initialValue: editing?.date ?? Date())
+    }
+
+    private static func formatAmount(_ value: Double) -> String {
+        if value == value.rounded() {
+            return String(format: "%.0f", value)
+        }
+        return String(format: "%.2f", value)
+    }
 
     private var parsedAmount: Double? {
         let value = Double(amountText.trimmingCharacters(in: .whitespacesAndNewlines))
         guard let value, value > 0 else { return nil }
         return value
+    }
+
+    private var categoryOptions: [VaultCategory] {
+        VaultCategory.options(isIncome: isIncome)
+    }
+
+    private var typeBinding: Binding<Int> {
+        Binding(
+            get: { isIncome ? 1 : 0 },
+            set: { newValue in
+                let income = newValue == 1
+                guard income != isIncome else { return }
+                isIncome = income
+                let options = VaultCategory.options(isIncome: income)
+                if !options.contains(category) {
+                    category = options.first ?? .other
+                }
+            }
+        )
     }
 
     var body: some View {
@@ -129,46 +220,51 @@ struct AddTransactionSheet: View {
                 ModuleBackground(theme: theme)
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 16) {
-                        AuroraTextField(placeholder: "名称，例如：午餐", text: $title)
+                        PillSelector(
+                            options: ["支出", "收入"],
+                            selection: typeBinding
+                        )
+
+                        AuroraTextField(placeholder: isIncome ? "名称，例如：本月工资" : "名称，例如：午餐", text: $title)
                         AuroraTextField(placeholder: "金额（元）", text: $amountText, keyboard: .decimalPad)
 
+                        HStack {
+                            Image(systemName: "calendar")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(theme.accent)
+                            Text("日期")
+                                .font(theme.font(.subheadline, weight: .medium))
+                                .foregroundStyle(theme.textPrimary)
+                            Spacer()
+                            DatePicker("", selection: $date, displayedComponents: .date)
+                                .labelsHidden()
+                                .datePickerStyle(.compact)
+                                .tint(theme.accent)
+                        }
+                        .padding(.horizontal, 14)
+                        .frame(height: 48)
+                        .background(theme.track.opacity(0.55), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .strokeBorder(theme.cardBorder, lineWidth: 1)
+                        )
+
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("分类")
+                            Text(isIncome ? "收入分类" : "支出分类")
                                 .font(theme.font(.caption, weight: .semibold))
                                 .foregroundStyle(theme.textSecondary)
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 72), spacing: 8)], spacing: 8) {
-                                ForEach(VaultCategory.allCases) { item in
+                                ForEach(categoryOptions) { item in
                                     categoryChip(item)
                                 }
                             }
                         }
 
-                        HStack {
-                            Text("类型")
-                                .font(theme.font(.subheadline, weight: .medium))
-                                .foregroundStyle(theme.textPrimary)
-                            Spacer()
-                            PillSelector(
-                                options: ["支出", "收入"],
-                                selection: Binding(
-                                    get: { isIncome ? 1 : 0 },
-                                    set: { isIncome = ($0 == 1) }
-                                )
-                            )
-                            .frame(width: 160)
-                        }
-
                         Button {
                             guard let amount = parsedAmount else { return }
-                            runtime.addTransaction(
-                                title: title,
-                                category: category,
-                                amount: amount,
-                                isIncome: isIncome
-                            )
-                            dismiss()
+                            save(amount: amount)
                         } label: {
-                            Label("保存这笔记录", systemImage: "checkmark.circle.fill")
+                            Label(editing == nil ? "保存这笔记录" : "保存修改", systemImage: "checkmark.circle.fill")
                         }
                         .buttonStyle(AuroraPrimaryButtonStyle(theme: theme))
                         .disabled(parsedAmount == nil)
@@ -180,7 +276,7 @@ struct AddTransactionSheet: View {
                     .padding(.bottom, 40)
                 }
             }
-            .navigationTitle("记一笔")
+            .navigationTitle(editing == nil ? "记一笔" : "编辑账单")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -190,6 +286,29 @@ struct AddTransactionSheet: View {
             .tint(theme.accent)
         }
         .presentationDetents([.large])
+    }
+
+    private func save(amount: Double) {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalTitle = trimmed.isEmpty ? category.title : trimmed
+        if editing != nil {
+            var updated = editing!
+            updated.title = finalTitle
+            updated.category = category
+            updated.amount = amount
+            updated.isIncome = isIncome
+            updated.date = date
+            runtime.updateTransaction(updated)
+        } else {
+            runtime.addTransaction(
+                title: finalTitle,
+                category: category,
+                amount: amount,
+                isIncome: isIncome,
+                date: date
+            )
+        }
+        dismiss()
     }
 
     private func categoryChip(_ item: VaultCategory) -> some View {

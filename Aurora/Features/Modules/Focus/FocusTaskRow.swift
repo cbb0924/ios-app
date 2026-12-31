@@ -6,9 +6,46 @@ struct FocusTaskRow: View {
     let task: FocusTask
     let onToggle: () -> Void
     var onDelete: (() -> Void)? = nil
+    var onEdit: (() -> Void)? = nil
+    var onTogglePin: (() -> Void)? = nil
     var onOpen: (() -> Void)? = nil
 
+    private var hasMenuActions: Bool {
+        onEdit != nil || onTogglePin != nil || onDelete != nil
+    }
+
     var body: some View {
+        if hasMenuActions {
+            rowContent
+                .contentShape(Rectangle())
+                .contextMenu {
+                    menuContent
+                }
+        } else {
+            rowContent
+        }
+    }
+
+    @ViewBuilder
+    private var menuContent: some View {
+        if let onEdit {
+            Button(action: onEdit) {
+                Label("编辑", systemImage: "square.and.pencil")
+            }
+        }
+        if let onTogglePin {
+            Button(action: onTogglePin) {
+                Label(task.isPinned ? "取消置顶" : "置顶", systemImage: task.isPinned ? "pin.slash" : "pin")
+            }
+        }
+        if let onDelete {
+            Button(role: .destructive, action: onDelete) {
+                Label("删除", systemImage: "trash")
+            }
+        }
+    }
+
+    private var rowContent: some View {
         HStack(spacing: 12) {
             Button(action: onToggle) {
                 Image(systemName: task.isDone ? "checkmark.circle.fill" : "circle")
@@ -18,11 +55,18 @@ struct FocusTaskRow: View {
             .buttonStyle(.plain)
 
             VStack(alignment: .leading, spacing: 4) {
-                Text(task.title)
-                    .font(theme.font(.subheadline, weight: .semibold))
-                    .foregroundStyle(task.isDone ? theme.textTertiary : theme.textPrimary)
-                    .strikethrough(task.isDone, color: theme.textTertiary)
-                    .lineLimit(1)
+                HStack(spacing: 4) {
+                    if task.isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(theme.accent)
+                    }
+                    Text(task.title)
+                        .font(theme.font(.subheadline, weight: .semibold))
+                        .foregroundStyle(task.isDone ? theme.textTertiary : theme.textPrimary)
+                        .strikethrough(task.isDone, color: theme.textTertiary)
+                        .lineLimit(1)
+                }
                 HStack(spacing: 6) {
                     TagBadge(text: task.tag, tint: theme.accent)
                     Text("预计 \(task.estimateMinutes) 分钟")
@@ -44,16 +88,15 @@ struct FocusTaskRow: View {
                 .accessibilityLabel("查看任务详情")
             }
 
-            if let onDelete {
-                Menu {
-                    Button(role: .destructive, action: onDelete) {
-                        Label("删除任务", systemImage: "trash")
-                    }
-                } label: {
+            if hasMenuActions {
+                if onEdit != nil || onTogglePin != nil || onDelete != nil {
                     Image(systemName: "ellipsis")
                         .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(theme.textTertiary)
                         .frame(width: 28, height: 28)
+                        .contextMenu {
+                            menuContent
+                        }
                 }
             }
         }

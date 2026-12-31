@@ -9,7 +9,7 @@ struct SidebarSettingSection: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(
                 title: "侧边栏",
-                subtitle: "悬浮手柄可自由拖动，松手自动吸附到最近边缘，向内滑动即可展开"
+                subtitle: "拖动手柄松手自动吸附最近边缘，向内滑动展开"
             )
             AuroraCard(padding: 16) {
                 VStack(spacing: 14) {

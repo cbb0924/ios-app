@@ -4,19 +4,28 @@ import SwiftUI
 struct RootView: View {
     @EnvironmentObject private var env: AppEnvironment
 
-    /// 切换确认弹窗的绑定
-    private var switchDialogBinding: Binding<Bool> {
-        Binding(
-            get: { env.pendingSwitch != nil },
-            set: { newValue in
-                if !newValue { env.pendingSwitch = nil }
-            }
-        )
-    }
-
     var body: some View {
         ZStack {
             ModuleContainerView()
+
+            if let target = env.pendingSwitch {
+                ModuleSwitchConfirmDialog(
+                    from: env.activeModule,
+                    target: target,
+                    message: env.switchConfirmMessage,
+                    onCancel: {
+                        withAnimation(.easeOut(duration: 0.2)) {
+                            env.pendingSwitch = nil
+                        }
+                    },
+                    onConfirm: {
+                        Haptics.impact(.medium)
+                        env.confirmPendingSwitch()
+                    }
+                )
+                .zIndex(40)
+                .transition(.opacity)
+            }
 
             if let info = env.switchInfo {
                 ModuleSwitchOverlay(info: info)
@@ -27,6 +36,7 @@ struct RootView: View {
             ToastOverlay()
                 .zIndex(60)
         }
+        .animation(.spring(response: 0.36, dampingFraction: 0.86), value: env.pendingSwitch)
         .animation(.easeInOut(duration: 0.25), value: env.switchInfo)
         .preferredColorScheme(env.theme.isDark ? .dark : .light)
         .sheet(isPresented: $env.sidebarSettingsPresented) {
@@ -34,21 +44,6 @@ struct RootView: View {
                 .environmentObject(env)
                 .environment(\.auroraTheme, env.theme)
                 .preferredColorScheme(env.theme.isDark ? .dark : .light)
-        }
-        .confirmationDialog(
-            env.switchConfirmTitle,
-            isPresented: switchDialogBinding,
-            titleVisibility: .visible
-        ) {
-            Button("立即切换") {
-                Haptics.impact(.medium)
-                env.confirmPendingSwitch()
-            }
-            Button("取消", role: .cancel) {
-                env.pendingSwitch = nil
-            }
-        } message: {
-            Text(env.switchConfirmMessage)
         }
         .onOpenURL { url in
             env.handleDeepLink(url)

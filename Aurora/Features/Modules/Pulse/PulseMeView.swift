@@ -13,19 +13,25 @@ struct PulseMeView: View {
             subtitle: "管理模块、侧边栏与运动偏好"
         ) {
             ProfileHeaderCard(
-                name: "陈小北",
-                role: "律动会员 · 连续运动 12 天",
-                badge: "Lv.4",
+                name: "我的律动",
+                role: "已完成 \(runtime.records.count) 次训练 · 累计消耗 \(runtime.totalCalories) 千卡",
+                badge: "Lv.\(1 + runtime.records.count / 3)",
                 stats: [
                     ProfileStat(title: "平均心率", value: "\(runtime.averageHeartRate) BPM"),
-                    ProfileStat(title: "今日步数", value: "\(runtime.steps)"),
-                    ProfileStat(title: "活动消耗", value: "\(runtime.activeCalories) 千卡")
+                    ProfileStat(title: "今日训练", value: "\(runtime.todaySessions) 次"),
+                    ProfileStat(title: "今日消耗", value: "\(runtime.todayCalories) 千卡")
                 ]
             )
             ModuleSwitcherSection()
             SidebarSettingSection()
             preferencesCard
             tipCard
+            DataBackupCard(
+                module: .pulse,
+                summary: "\(runtime.workouts.count) 套课程 · \(runtime.records.count) 条训练记录",
+                exportData: { try runtime.makeBackupData() },
+                importData: { try runtime.restoreBackup($0) }
+            )
             aboutCard
         }
     }

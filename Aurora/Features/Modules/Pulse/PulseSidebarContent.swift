@@ -17,14 +17,24 @@ struct PulseSidebarContent: View {
                         runtime.stopWorkout()
                     }
                 )
-            } else {
+            } else if let first = runtime.sortedWorkouts.first {
                 SidebarActionRow(
                     symbol: "play.circle.fill",
-                    title: "开始燃脂 HIIT",
-                    subtitle: "18 分钟 · 约 240 千卡",
+                    title: "开始「\(first.name)」",
+                    subtitle: "\(first.minutes) 分钟 · 约 \(first.kcal) 千卡",
                     action: {
-                        if let first = PulseWorkout.samples.first {
-                            runtime.startWorkout(first)
+                        runtime.startWorkout(first)
+                    }
+                )
+            } else {
+                SidebarActionRow(
+                    symbol: "plus.circle.fill",
+                    title: "还没有训练课程",
+                    subtitle: "去训练页添加一套自定义课程",
+                    action: {
+                        sidebar.close()
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                            router.selectedTab = .pulseWorkouts
                         }
                     }
                 )
@@ -70,7 +80,7 @@ struct PulseSidebarContent: View {
             SidebarActionRow(
                 symbol: "figure.run",
                 title: "训练课程",
-                subtitle: "共 \(PulseWorkout.samples.count) 套课程",
+                subtitle: runtime.workouts.isEmpty ? "还没有课程，点击添加" : "共 \(runtime.workouts.count) 套课程",
                 action: {
                     sidebar.close()
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {

@@ -13,9 +13,9 @@ struct VaultMeView: View {
             subtitle: "管理模块、侧边栏与记账偏好"
         ) {
             ProfileHeaderCard(
-                name: "陈小北",
-                role: "精打细算 · 已记账 86 天",
-                badge: "Vip",
+                name: "我的账本",
+                role: "已记账 \(runtime.recordDays) 天 · 共 \(runtime.transactions.count) 笔",
+                badge: "Lv.\(1 + runtime.transactions.count / 10)",
                 stats: [
                     ProfileStat(title: "总资产", value: runtime.shortCurrency(runtime.totalAssets)),
                     ProfileStat(title: "本月支出", value: runtime.shortCurrency(runtime.monthExpense)),
@@ -25,7 +25,13 @@ struct VaultMeView: View {
             ModuleSwitcherSection()
             SidebarSettingSection()
             preferencesCard
-            syncCard
+            dataCard
+            DataBackupCard(
+                module: .vault,
+                summary: "\(runtime.transactions.count) 笔账单 · \(runtime.accounts.count) 个账户 · 预算 \(runtime.shortCurrency(runtime.monthlyBudget))",
+                exportData: { try runtime.makeBackupData() },
+                importData: { try runtime.restoreBackup($0) }
+            )
             aboutCard
         }
     }
@@ -57,21 +63,21 @@ struct VaultMeView: View {
         }
     }
 
-    // MARK: - 同步状态
+    // MARK: - 本地数据
 
-    private var syncCard: some View {
+    private var dataCard: some View {
         AuroraCard(padding: 16) {
             HStack(alignment: .top, spacing: 12) {
-                Image(systemName: "arrow.triangle.2.circlepath")
+                Image(systemName: "internaldrive.fill")
                     .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(theme.accent)
                     .frame(width: 34, height: 34)
                     .background(theme.accent.opacity(0.14), in: Circle())
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("账户同步")
+                    Text("本地数据")
                         .font(theme.font(.subheadline, weight: .semibold))
                         .foregroundStyle(theme.textPrimary)
-                    Text("\(runtime.syncTip) · 最近同步 \(runtime.timeText(runtime.lastSyncedAt))")
+                    Text("\(runtime.insightTip) · 最近保存 \(runtime.timeText(runtime.lastSavedAt))")
                         .font(theme.font(.caption))
                         .foregroundStyle(theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

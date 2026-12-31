@@ -8,15 +8,19 @@ struct FocusInsightDetail: View {
 
     private var runtime: FocusRuntime? { env.runtime as? FocusRuntime }
 
+    private var weekly: (values: [Double], labels: [String]) {
+        runtime?.weeklyFocus ?? (values: [0, 0, 0, 0, 0, 0, 0], labels: ["日", "一", "二", "三", "四", "五", "六"])
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             AuroraCard {
                 VStack(alignment: .leading, spacing: 14) {
                     SectionHeader(title: "近 7 天专注时长", subtitle: "单位：分钟")
                     BarChartView(
-                        values: [45, 80, 60, 112, 95, 70, 112],
-                        labels: ["一", "二", "三", "四", "五", "六", "日"],
-                        highlightIndex: 6
+                        values: weekly.values,
+                        labels: weekly.labels,
+                        highlightIndex: max(0, weekly.values.count - 1)
                     )
                 }
             }
@@ -47,7 +51,7 @@ struct FocusInsightDetail: View {
                         .font(theme.font(.subheadline))
                         .foregroundStyle(theme.textPrimary)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("建议把最需要思考的任务安排在上午 10:00 前后，并将手机放到视线之外。")
+                    Text("累计专注 \(runtime?.totalFocusMinutes ?? 0) 分钟，近 7 天专注记录会显示在上方柱状图中。")
                         .font(theme.font(.footnote))
                         .foregroundStyle(theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

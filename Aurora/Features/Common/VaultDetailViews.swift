@@ -6,6 +6,8 @@ struct VaultCategoryDetail: View {
     @Environment(\.auroraTheme) private var theme
     let referenceID: String
 
+    @State private var editingItem: VaultTransaction?
+
     private var runtime: VaultRuntime? { env.runtime as? VaultRuntime }
     private var category: VaultCategory { VaultCategory(rawValue: referenceID) ?? .other }
     private var items: [VaultTransaction] {
@@ -73,6 +75,24 @@ struct VaultCategoryDetail: View {
                     } else {
                         ForEach(items) { item in
                             row(item)
+                                .contentShape(Rectangle())
+                                .contextMenu {
+                                    Button {
+                                        editingItem = item
+                                    } label: {
+                                        Label("编辑", systemImage: "square.and.pencil")
+                                    }
+                                    Button {
+                                        runtime?.toggleTransactionPin(item)
+                                    } label: {
+                                        Label(item.isPinned ? "取消置顶" : "置顶", systemImage: item.isPinned ? "pin.slash" : "pin")
+                                    }
+                                    Button(role: .destructive) {
+                                        runtime?.deleteTransaction(item)
+                                    } label: {
+                                        Label("删除", systemImage: "trash")
+                                    }
+                                }
                             if item.id != items.last?.id {
                                 Divider().overlay(theme.cardBorder)
                             }
@@ -81,14 +101,26 @@ struct VaultCategoryDetail: View {
                 }
             }
         }
+        .sheet(item: $editingItem) { item in
+            if let runtime {
+                AddTransactionSheet(runtime: runtime, editing: item)
+            }
+        }
     }
 
     private func row(_ item: VaultTransaction) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text(item.title)
-                    .font(theme.font(.subheadline, weight: .semibold))
-                    .foregroundStyle(theme.textPrimary)
+                HStack(spacing: 4) {
+                    if item.isPinned {
+                        Image(systemName: "pin.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundStyle(theme.accent)
+                    }
+                    Text(item.title)
+                        .font(theme.font(.subheadline, weight: .semibold))
+                        .foregroundStyle(theme.textPrimary)
+                }
                 Text(runtime?.timeText(item.date) ?? "")
                     .font(theme.font(.caption2))
                     .foregroundStyle(theme.textTertiary)
@@ -111,7 +143,7 @@ struct VaultAccountDetail: View {
 
     private var runtime: VaultRuntime? { env.runtime as? VaultRuntime }
     private var account: VaultAccount? {
-        runtime?.accounts.first { $0.id == referenceID } ?? VaultAccount.samples.first { $0.id == referenceID }
+        runtime?.account(withID: referenceID)
     }
 
     var body: some View {
@@ -179,37 +211,44 @@ struct VaultAccountDetail: View {
                 AuroraCard(padding: 16) {
                     VStack(alignment: .leading, spacing: 12) {
                         SectionHeader(title: "最近记录", subtitle: "最近 4 笔账单")
-                        ForEach(recentItems) { item in
-                            HStack(spacing: 10) {
-                                ZStack {
-                                    Circle()
-                                        .fill(Color(hex: item.category.tintHex).opacity(0.16))
-                                        .frame(width: 34, height: 34)
-                                    Image(systemName: item.category.symbol)
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(Color(hex: item.category.tintHex))
+                        if recentItems.isEmpty {
+                            Text("还没有账单记录")
+                                .font(theme.font(.subheadline))
+                                .foregroundStyle(theme.textSecondary)
+                                .padding(.vertical, 10)
+                        } else {
+                            ForEach(recentItems) { item in
+                                HStack(spacing: 10) {
+                                    ZStack {
+                                        Circle()
+                                            .fill(Color(hex: item.category.tintHex).opacity(0.16))
+                                            .frame(width: 34, height: 34)
+                                        Image(systemName: item.category.symbol)
+                                            .font(.system(size: 13, weight: .semibold))
+                                            .foregroundStyle(Color(hex: item.category.tintHex))
+                                    }
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.title)
+                                            .font(theme.font(.subheadline, weight: .medium))
+                                            .foregroundStyle(theme.textPrimary)
+                                            .lineLimit(1)
+                                        Text("\(item.category.title) · \(runtime.timeText(item.date))")
+                                            .font(theme.font(.caption2))
+                                            .foregroundStyle(theme.textTertiary)
+                                    }
+                                    Spacer(minLength: 6)
+                                    Text((item.isIncome ? "+" : "-") + runtime.currency(item.amount))
+                                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                                        .foregroundStyle(item.isIncome ? theme.success : theme.textPrimary)
+                                        .monospacedDigit()
                                 }
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(item.title)
-                                        .font(theme.font(.subheadline, weight: .medium))
-                                        .foregroundStyle(theme.textPrimary)
-                                        .lineLimit(1)
-                                    Text("\(item.category.title) · \(runtime.timeText(item.date))")
-                                        .font(theme.font(.caption2))
-                                        .foregroundStyle(theme.textTertiary)
-                                }
-                                Spacer(minLength: 6)
-                                Text((item.isIncome ? "+" : "-") + runtime.currency(item.amount))
-                                    .font(.system(size: 13, weight: .bold, design: .rounded))
-                                    .foregroundStyle(item.isIncome ? theme.success : theme.textPrimary)
-                                    .monospacedDigit()
                             }
                         }
                     }
                 }
             } else {
                 AuroraCard {
-                    Text("账户不存在")
+                    Text("账户不存在或已被删除")
                         .font(theme.font(.subheadline))
                         .foregroundStyle(theme.textSecondary)
                         .frame(maxWidth: .infinity, alignment: .center)
@@ -219,6 +258,14 @@ struct VaultAccountDetail: View {
     }
 
     private var recentItems: [VaultTransaction] {
-        Array((runtime?.transactions ?? []).prefix(4))
+        guard let runtime else { return [] }
+        return Array(
+            runtime.transactions
+                .sorted { lhs, rhs in
+                    if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
+                    return lhs.date > rhs.date
+                }
+                .prefix(4)
+        )
     }
 }

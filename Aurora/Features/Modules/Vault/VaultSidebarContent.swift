@@ -43,12 +43,16 @@ struct VaultSidebarContent: View {
             )
             SidebarActionRow(
                 symbol: "creditcard.fill",
-                title: "储蓄卡详情",
-                subtitle: "查看账户余额与流水",
+                title: runtime.sortedAccounts.first?.name ?? "账户详情",
+                subtitle: runtime.accounts.isEmpty ? "还没有账户，去资产页添加一个" : "查看账户余额与最近记录",
                 action: {
                     sidebar.close()
-                    if let account = runtime.accounts.first {
+                    if let account = runtime.sortedAccounts.first {
                         router.push(.vaultAccount(account))
+                    } else {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                            router.selectedTab = .vaultAssets
+                        }
                     }
                 }
             )

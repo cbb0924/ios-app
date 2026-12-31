@@ -8,7 +8,7 @@ struct PulseWorkoutDetail: View {
 
     private var runtime: PulseRuntime? { env.runtime as? PulseRuntime }
     private var workout: PulseWorkout? {
-        PulseWorkout.samples.first { $0.id == referenceID }
+        runtime?.workouts.first(where: { $0.id == referenceID })
     }
     private var isActive: Bool {
         runtime?.activeWorkout?.id == referenceID

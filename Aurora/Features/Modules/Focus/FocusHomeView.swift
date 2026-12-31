@@ -6,17 +6,33 @@ struct FocusHomeView: View {
     @Environment(\.auroraTheme) private var theme
     @ObservedObject var runtime: FocusRuntime
 
+    @State private var editingTask: FocusTask?
+
+    private var greeting: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        switch hour {
+        case 5..<11: return "早上好"
+        case 11..<13: return "中午好"
+        case 13..<18: return "下午好"
+        case 18..<23: return "晚上好"
+        default: return "夜深了"
+        }
+    }
+
     var body: some View {
         ModulePage(
             eyebrow: "FOCUS · 专注",
-            title: "早上好，小北",
-            subtitle: "\(runtime.focusMinutesToday) 分钟专注 · 已完成 \(runtime.completedSessions) 个番茄"
+            title: greeting,
+            subtitle: "今日已专注 \(runtime.focusMinutesToday) 分钟 · 累计完成 \(runtime.completedSessions) 个番茄"
         ) {
             timerCard
             statRow
             goalCard
             tasksPreview
             insightCard
+        }
+        .sheet(item: $editingTask) { task in
+            FocusTaskEditorSheet(runtime: runtime, task: task)
         }
     }
 
@@ -146,7 +162,7 @@ struct FocusHomeView: View {
             AuroraCard(padding: 14) {
                 VStack(spacing: 6) {
                     if runtime.pendingTasks.isEmpty {
-                        Text("今天的任务都完成了，休息一下吧")
+                        Text(runtime.tasks.isEmpty ? "还没有任务，去任务页添加第一个吧" : "今天的任务都完成了，休息一下吧")
                             .font(theme.font(.subheadline))
                             .foregroundStyle(theme.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .center)
@@ -156,6 +172,9 @@ struct FocusHomeView: View {
                             FocusTaskRow(
                                 task: task,
                                 onToggle: { runtime.toggleTask(task) },
+                                onDelete: { runtime.deleteTask(task) },
+                                onEdit: { editingTask = task },
+                                onTogglePin: { runtime.toggleTaskPin(task) },
                                 onOpen: { router.push(.focusTask(task)) }
                             )
                             if task.id != runtime.pendingTasks.prefix(3).last?.id {

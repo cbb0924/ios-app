@@ -14,9 +14,9 @@ struct FocusMeView: View {
             subtitle: "管理模块、侧边栏与专注偏好"
         ) {
             ProfileHeaderCard(
-                name: "陈小北",
-                role: "专注者 · 连续打卡 12 天",
-                badge: "Lv.6",
+                name: "我的专注",
+                role: "累计专注 \(runtime.totalFocusMinutes) 分钟 · 完成 \(runtime.completedSessions) 个番茄",
+                badge: "Lv.\(1 + runtime.completedSessions / 5)",
                 stats: [
                     ProfileStat(title: "今日专注", value: "\(runtime.focusMinutesToday) 分"),
                     ProfileStat(title: "已完成番茄", value: "\(runtime.completedSessions) 个"),
@@ -26,6 +26,12 @@ struct FocusMeView: View {
             ModuleSwitcherSection()
             SidebarSettingSection()
             preferencesCard
+            DataBackupCard(
+                module: .focus,
+                summary: "\(runtime.tasks.count) 个任务 · \(runtime.completedSessions) 个番茄 · 累计 \(runtime.totalFocusMinutes) 分钟",
+                exportData: { try runtime.makeBackupData() },
+                importData: { try runtime.restoreBackup($0) }
+            )
             aboutCard
         }
     }

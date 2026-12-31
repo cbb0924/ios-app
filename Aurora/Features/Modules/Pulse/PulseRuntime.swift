@@ -2,19 +2,47 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// 训练课程模型
-struct PulseWorkout: Identifiable, Hashable {
+/// 训练课程模型（完全由用户自己定义）
+struct PulseWorkout: Identifiable, Hashable, Codable {
     let id: String
-    let name: String
-    let symbol: String
-    let minutes: Int
-    let kcal: Int
-    let level: String
-    let detail: String
+    var name: String
+    var symbol: String
+    var minutes: Int
+    var kcal: Int
+    var level: String
+    var detail: String
+    var isPinned: Bool
+
+    init(
+        id: String = UUID().uuidString,
+        name: String,
+        symbol: String = "figure.run",
+        minutes: Int = 20,
+        kcal: Int = 150,
+        level: String = "中强度",
+        detail: String = "",
+        isPinned: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.symbol = symbol
+        self.minutes = minutes
+        self.kcal = kcal
+        self.level = level
+        self.detail = detail
+        self.isPinned = isPinned
+    }
 
     /// 训练步骤（根据总时长动态生成）
     var steps: [String] {
-        [
+        if minutes <= 12 {
+            return [
+                "热身激活 · 2 分钟",
+                "核心训练 · \(max(1, minutes - 4)) 分钟",
+                "放松拉伸 · 2 分钟"
+            ]
+        }
+        return [
             "热身激活 · 3 分钟",
             "核心训练 · \(max(5, minutes - 8)) 分钟",
             "强度冲刺 · 3 分钟",
@@ -22,36 +50,76 @@ struct PulseWorkout: Identifiable, Hashable {
         ]
     }
 
-    static let samples: [PulseWorkout] = [
-        PulseWorkout(id: "hiit", name: "燃脂 HIIT", symbol: "flame.fill", minutes: 18, kcal: 240, level: "高强度", detail: "4 组循环 · 每组 40 秒全力输出"),
-        PulseWorkout(id: "run", name: "城市夜跑", symbol: "figure.run", minutes: 32, kcal: 310, level: "中强度", detail: "配速 5'40\" · 约 5.2 公里"),
-        PulseWorkout(id: "yoga", name: "舒缓瑜伽", symbol: "figure.mind.and.body", minutes: 25, kcal: 110, level: "低强度", detail: "呼吸引导 · 全身拉伸放松"),
-        PulseWorkout(id: "ride", name: "动感单车", symbol: "figure.outdoor.cycle", minutes: 28, kcal: 280, level: "中强度", detail: "间歇冲刺 · 6 段阻力变化")
+    /// 课程图标候选
+    static let symbolOptions: [String] = [
+        "figure.run",
+        "flame.fill",
+        "figure.mind.and.body",
+        "figure.outdoor.cycle",
+        "dumbbell.fill",
+        "figure.cooldown",
+        "figure.strengthtraining.traditional",
+        "heart.fill"
     ]
+
+    /// 强度候选
+    static let levelOptions: [String] = ["低强度", "中强度", "高强度"]
+}
+
+/// 训练完成记录
+struct PulseRecord: Identifiable, Hashable, Codable {
+    let id: UUID
+    var workoutName: String
+    var minutes: Int
+    var kcal: Int
+    var date: Date
+
+    init(id: UUID = UUID(), workoutName: String, minutes: Int, kcal: Int, date: Date = Date()) {
+        self.id = id
+        self.workoutName = workoutName
+        self.minutes = minutes
+        self.kcal = kcal
+        self.date = date
+    }
+}
+
+/// 律动模块备份载荷
+struct PulseBackup: Codable {
+    var workouts: [PulseWorkout] = []
+    var records: [PulseRecord] = []
+    var targetHeartRate: Double = 148
+    var liveActivityEnabled: Bool = true
 }
 
 /// 律动模块运行时。
 ///
-/// 负责模拟实时心率、运动圆环、训练计时与灵动岛实时活动。
-/// 心率计时器、恢复建议异步任务与通知监听都会在模块关闭时被终止。
+/// 负责实时心率模拟、运动统计、训练计时与灵动岛实时活动。
+/// 训练课程与训练记录全部由用户自定义，实时保存到本机；
+/// 今日消耗 / 训练时长 / 次数都由真实的训练完成记录汇总而来。
+/// 心率计时器与通知监听都会在模块关闭时被终止。
 @MainActor
 final class PulseRuntime: BaseModuleRuntime {
 
     // MARK: - 已发布状态
 
+    /// 实时心率（模拟传感器读数）
     @Published var heartRate: Int = 72
-    @Published var samples: [Double] = [66, 68, 71, 69, 73, 75, 72, 70, 74, 77, 75, 72, 71, 73, 76, 74, 72, 70, 69, 72, 75, 78, 76, 73, 71, 72, 74, 76, 73, 71]
-    @Published var restingHeartRate: Int = 58
-    @Published var steps: Int = 6842
-    @Published var activeCalories: Int = 386
-    @Published var standHours: Int = 7
-    @Published var moveGoal: Double = 0.62
-    @Published var exerciseGoal: Double = 0.48
-    @Published var standGoal: Double = 0.58
+    @Published var samples: [Double] = []
 
     /// 目标心率区间上限
-    @Published var targetHeartRate: Double = 148
-    @Published var recoveryTip: String = "训练后 5 分钟心率回落至 100 以下，恢复状况良好"
+    @Published var targetHeartRate: Double = 148 {
+        didSet { persist() }
+    }
+
+    /// 用户自定义的训练课程
+    @Published var workouts: [PulseWorkout] = [] {
+        didSet { persist() }
+    }
+
+    /// 已完成训练记录
+    @Published var records: [PulseRecord] = [] {
+        didSet { persist() }
+    }
 
     /// 是否同步到灵动岛
     @Published var liveActivityEnabled: Bool = true {
@@ -61,6 +129,7 @@ final class PulseRuntime: BaseModuleRuntime {
             } else if let workout = activeWorkout {
                 startWorkoutActivity(workout)
             }
+            persist()
         }
     }
 
@@ -74,9 +143,17 @@ final class PulseRuntime: BaseModuleRuntime {
     let liveActivity = LiveActivityController()
 
     private var tickCounter = 0
+    private var isRestoring = true
 
     init() {
         super.init(moduleID: .pulse)
+        if let stored = ModuleDataStore.load(PulseBackup.self, module: .pulse) {
+            self.workouts = stored.workouts
+            self.records = stored.records
+            self.targetHeartRate = clamp(stored.targetHeartRate, lower: 110, upper: 170)
+            self.liveActivityEnabled = stored.liveActivityEnabled
+        }
+        isRestoring = false
     }
 
     // MARK: - 计算属性
@@ -98,6 +175,13 @@ final class PulseRuntime: BaseModuleRuntime {
         return Int(recent.reduce(0, +) / Double(recent.count))
     }
 
+    /// 静息心率（取最近采样中的最低值）
+    var restingHeartRate: Int {
+        let recent = samples.suffix(30)
+        guard let lowest = recent.min() else { return heartRate }
+        return Int(lowest.rounded())
+    }
+
     /// 当前心率所处区间描述
     var heartZoneText: String {
         switch heartRate {
@@ -106,6 +190,74 @@ final class PulseRuntime: BaseModuleRuntime {
         case 100..<140: return "燃脂区间"
         default: return "心肺强化"
         }
+    }
+
+    /// 排序后的训练课程（置顶优先，其余保持添加顺序）
+    var sortedWorkouts: [PulseWorkout] {
+        workouts.enumerated()
+            .sorted { lhs, rhs in
+                if lhs.element.isPinned != rhs.element.isPinned { return lhs.element.isPinned }
+                return lhs.offset < rhs.offset
+            }
+            .map { $0.element }
+    }
+
+    // MARK: - 今日统计（全部来自真实训练完成记录）
+
+    var todayRecords: [PulseRecord] {
+        records.filter { Calendar.current.isDateInToday($0.date) }
+    }
+
+    var todayCalories: Int {
+        todayRecords.reduce(0) { $0 + $1.kcal }
+    }
+
+    var todayMinutes: Int {
+        todayRecords.reduce(0) { $0 + $1.minutes }
+    }
+
+    var todaySessions: Int {
+        todayRecords.count
+    }
+
+    var totalCalories: Int {
+        records.reduce(0) { $0 + $1.kcal }
+    }
+
+    var totalMinutes: Int {
+        records.reduce(0) { $0 + $1.minutes }
+    }
+
+    /// 活动圆环：消耗目标 500 千卡
+    var moveGoal: Double {
+        min(1, Double(todayCalories) / 500)
+    }
+
+    /// 训练圆环：每日 60 分钟
+    var exerciseGoal: Double {
+        min(1, Double(todayMinutes) / 60)
+    }
+
+    /// 站立 / 次数圆环：每日 3 次训练
+    var standGoal: Double {
+        min(1, Double(todaySessions) / 3)
+    }
+
+    /// 根据真实训练数据生成的恢复建议
+    var recoveryTip: String {
+        if todaySessions == 0 {
+            if workouts.isEmpty {
+                return "还没有训练课程。添加一套自定义课程，开始你的第一次训练吧。"
+            }
+            return "今天还没有训练记录，选择一套课程开始训练吧。"
+        }
+        if todayMinutes < 30 {
+            return "今日已完成 \(todaySessions) 次训练、共 \(todayMinutes) 分钟，可以再增加一点活动量。"
+        }
+        if todayMinutes < 60 {
+            return "今日已完成 \(todaySessions) 次训练、共 \(todayMinutes) 分钟，消耗 \(todayCalories) 千卡，保持节奏。"
+        }
+        return "今日已训练 \(todayMinutes) 分钟，消耗 \(todayCalories) 千卡，注意补水和拉伸放松。"
     }
 
     // MARK: - 生命周期
@@ -117,17 +269,7 @@ final class PulseRuntime: BaseModuleRuntime {
         }
         register(timer: timer)
 
-        // 2) 常驻异步任务：每 20 秒更新一次恢复建议
-        let tipTask = Task { @MainActor [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 20_000_000_000)
-                guard !Task.isCancelled, let self else { break }
-                self.refreshRecoveryTip()
-            }
-        }
-        register(task: tipTask)
-
-        // 3) 通知监听：进入后台时结束纯心率灵动岛活动，节省电量
+        // 2) 通知监听：进入后台时结束纯心率灵动岛活动，节省电量
         let token = NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification,
             object: nil,
@@ -170,13 +312,9 @@ final class PulseRuntime: BaseModuleRuntime {
             return
         }
 
-        // 训练进行中：推进计时、步数与热量
+        // 训练进行中：推进计时与进度
         workoutElapsed += 1
-        workoutProgress = min(1, Double(workoutElapsed) / Double(workout.minutes * 60))
-        steps += 2
-        activeCalories += 1
-        moveGoal = min(1, moveGoal + 0.0006)
-        exerciseGoal = min(1, exerciseGoal + 0.0007)
+        workoutProgress = min(1, Double(workoutElapsed) / Double(max(1, workout.minutes * 60)))
 
         if workoutElapsed % 4 == 0 {
             liveActivity.update(
@@ -189,18 +327,6 @@ final class PulseRuntime: BaseModuleRuntime {
 
         if workoutElapsed >= workout.minutes * 60 {
             finishWorkout(workout)
-        }
-    }
-
-    private func refreshRecoveryTip() {
-        let pool = [
-            "训练后 5 分钟心率回落至 100 以下，恢复状况良好",
-            "今日静息心率略低于平均值，身体状态不错",
-            "连续 3 天完成训练目标，保持节奏",
-            "建议在训练前后各补充 300ml 水分"
-        ]
-        if let next = pool.randomElement(), next != recoveryTip {
-            recoveryTip = next
         }
     }
 
@@ -233,6 +359,12 @@ final class PulseRuntime: BaseModuleRuntime {
     }
 
     private func finishWorkout(_ workout: PulseWorkout) {
+        let record = PulseRecord(
+            workoutName: workout.name,
+            minutes: max(1, workout.minutes),
+            kcal: max(0, workout.kcal)
+        )
+        records.insert(record, at: 0)
         completionMessage = "「\(workout.name)」训练完成，已记录到今日活动"
         activeWorkout = nil
         workoutElapsed = 0
@@ -273,5 +405,78 @@ final class PulseRuntime: BaseModuleRuntime {
                 symbol: "heart.fill"
             )
         }
+    }
+
+    // MARK: - 课程操作
+
+    func addWorkout(name: String, symbol: String, minutes: Int, kcal: Int, level: String, detail: String) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        let workout = PulseWorkout(
+            name: trimmed,
+            symbol: symbol,
+            minutes: max(1, minutes),
+            kcal: max(0, kcal),
+            level: level,
+            detail: detail
+        )
+        workouts.insert(workout, at: 0)
+        Haptics.impact(.light)
+    }
+
+    func updateWorkout(_ workout: PulseWorkout) {
+        guard let index = workouts.firstIndex(where: { $0.id == workout.id }) else { return }
+        workouts[index] = workout
+        if activeWorkout?.id == workout.id {
+            activeWorkout = workout
+        }
+        Haptics.impact(.light)
+    }
+
+    func toggleWorkoutPin(_ workout: PulseWorkout) {
+        guard let index = workouts.firstIndex(where: { $0.id == workout.id }) else { return }
+        workouts[index].isPinned.toggle()
+        Haptics.selection()
+    }
+
+    func deleteWorkout(_ workout: PulseWorkout) {
+        if activeWorkout?.id == workout.id {
+            stopWorkout()
+        }
+        workouts.removeAll { $0.id == workout.id }
+        Haptics.impact(.soft)
+    }
+
+    // MARK: - 持久化与备份
+
+    private func makeBackupPayload() -> PulseBackup {
+        PulseBackup(
+            workouts: workouts,
+            records: records,
+            targetHeartRate: targetHeartRate,
+            liveActivityEnabled: liveActivityEnabled
+        )
+    }
+
+    private func persist() {
+        guard !isRestoring else { return }
+        ModuleDataStore.save(makeBackupPayload(), module: .pulse)
+    }
+
+    /// 生成导出用的备份数据
+    func makeBackupData() throws -> Data {
+        try DataBackup.encode(module: .pulse, payload: makeBackupPayload())
+    }
+
+    /// 从备份数据恢复（覆盖当前全部律动数据）
+    func restoreBackup(_ data: Data) throws {
+        let payload = try DataBackup.decode(PulseBackup.self, module: .pulse, from: data)
+        isRestoring = true
+        workouts = payload.workouts
+        records = payload.records
+        targetHeartRate = clamp(payload.targetHeartRate, lower: 110, upper: 170)
+        liveActivityEnabled = payload.liveActivityEnabled
+        isRestoring = false
+        persist()
     }
 }

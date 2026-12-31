@@ -107,17 +107,17 @@ struct PulseDashboardView: View {
                     ringItem(
                         title: "活动",
                         value: runtime.moveGoal,
-                        caption: "\(Int(runtime.moveGoal * 500)) / 500 千卡"
+                        caption: "\(runtime.todayCalories) / 500 千卡"
                     )
                     ringItem(
                         title: "训练",
                         value: runtime.exerciseGoal,
-                        caption: "\(Int(runtime.exerciseGoal * 60)) / 60 分钟"
+                        caption: "\(runtime.todayMinutes) / 60 分钟"
                     )
                     ringItem(
-                        title: "站立",
+                        title: "次数",
                         value: runtime.standGoal,
-                        caption: "\(runtime.standHours) / 12 小时"
+                        caption: "\(runtime.todaySessions) / 3 次"
                     )
                 }
             }
@@ -156,12 +156,12 @@ struct PulseDashboardView: View {
     private var statsGrid: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                StatTile(title: "今日步数", value: "\(runtime.steps)", unit: "步", symbol: "shoeprints.fill", tint: theme.accent)
-                StatTile(title: "活动消耗", value: "\(runtime.activeCalories)", unit: "千卡", symbol: "flame.fill", tint: theme.warning)
+                StatTile(title: "今日训练", value: "\(runtime.todaySessions)", unit: "次", symbol: "figure.run", tint: theme.accent)
+                StatTile(title: "活动消耗", value: "\(runtime.todayCalories)", unit: "千卡", symbol: "flame.fill", tint: theme.warning)
             }
             HStack(spacing: 12) {
-                StatTile(title: "站立小时", value: "\(runtime.standHours)", unit: "小时", symbol: "figure.stand", tint: theme.accentSecondary)
-                StatTile(title: "静息心率", value: "\(runtime.restingHeartRate)", unit: "BPM", symbol: "heart.fill", tint: theme.danger)
+                StatTile(title: "训练时长", value: "\(runtime.todayMinutes)", unit: "分钟", symbol: "clock.fill", tint: theme.accentSecondary)
+                StatTile(title: "平均心率", value: "\(runtime.averageHeartRate)", unit: "BPM", symbol: "heart.fill", tint: theme.danger)
             }
         }
     }

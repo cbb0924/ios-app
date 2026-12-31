@@ -69,7 +69,7 @@ final class AppEnvironment: ObservableObject {
 
     /// 切换到目标模块的确认说明
     var switchConfirmMessage: String {
-        "将立即结束当前「\(activeModule.displayName)」的全部任务与进程（计时器、异步任务、订阅、通知监听与灵动岛活动），并切换到全新的界面与运行环境。"
+        "将结束当前「\(activeModule.displayName)」的全部后台任务（计时器、异步任务、订阅、通知监听与灵动岛活动），并进入全新的界面与运行环境。"
     }
 
     // MARK: - 初始化

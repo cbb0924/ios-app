@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// 账本分类
-enum VaultCategory: String, CaseIterable, Identifiable, Hashable {
+enum VaultCategory: String, CaseIterable, Identifiable, Hashable, Codable {
     case food
     case transport
     case shopping
@@ -54,16 +54,28 @@ enum VaultCategory: String, CaseIterable, Identifiable, Hashable {
         case .other: return 0x8A8578
         }
     }
+
+    /// 支出可选分类
+    static let expenseCategories: [VaultCategory] = [.food, .transport, .shopping, .home, .fun, .other]
+
+    /// 收入可选分类
+    static let incomeCategories: [VaultCategory] = [.salary, .invest, .other]
+
+    /// 按收支类型返回可选分类
+    static func options(isIncome: Bool) -> [VaultCategory] {
+        isIncome ? incomeCategories : expenseCategories
+    }
 }
 
 /// 账单记录模型
-struct VaultTransaction: Identifiable, Hashable {
+struct VaultTransaction: Identifiable, Hashable, Codable {
     let id: UUID
     var title: String
     var category: VaultCategory
     var amount: Double
     var isIncome: Bool
     var date: Date
+    var isPinned: Bool
 
     init(
         id: UUID = UUID(),
@@ -71,7 +83,8 @@ struct VaultTransaction: Identifiable, Hashable {
         category: VaultCategory,
         amount: Double,
         isIncome: Bool = false,
-        date: Date = Date()
+        date: Date = Date(),
+        isPinned: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -79,74 +92,125 @@ struct VaultTransaction: Identifiable, Hashable {
         self.amount = amount
         self.isIncome = isIncome
         self.date = date
-    }
-
-    static var samples: [VaultTransaction] {
-        let now = Date()
-        return [
-            VaultTransaction(title: "午餐 · 沙拉轻食", category: .food, amount: 38, date: now.addingTimeInterval(-3600 * 2)),
-            VaultTransaction(title: "地铁通勤", category: .transport, amount: 6, date: now.addingTimeInterval(-3600 * 5)),
-            VaultTransaction(title: "八月工资", category: .salary, amount: 18500, isIncome: true, date: now.addingTimeInterval(-3600 * 26)),
-            VaultTransaction(title: "周末采购", category: .shopping, amount: 268.5, date: now.addingTimeInterval(-3600 * 30)),
-            VaultTransaction(title: "电影票 ×2", category: .fun, amount: 96, date: now.addingTimeInterval(-3600 * 49)),
-            VaultTransaction(title: "基金定投", category: .invest, amount: 2000, date: now.addingTimeInterval(-3600 * 52)),
-            VaultTransaction(title: "水电燃气", category: .home, amount: 186.2, date: now.addingTimeInterval(-3600 * 74)),
-            VaultTransaction(title: "咖啡续命", category: .food, amount: 28, date: now.addingTimeInterval(-3600 * 78))
-        ]
+        self.isPinned = isPinned
     }
 }
 
-/// 账户模型
-struct VaultAccount: Identifiable, Hashable {
+/// 账户模型（完全由用户自己定义）
+struct VaultAccount: Identifiable, Hashable, Codable {
     let id: String
-    let name: String
-    let subtitle: String
-    let balance: Double
-    let symbol: String
-    let colorHex: UInt32
-    let secondaryHex: UInt32
+    var name: String
+    var subtitle: String
+    var balance: Double
+    var symbol: String
+    var colorHex: UInt32
+    var secondaryHex: UInt32
+    var isPinned: Bool
 
-    static let samples: [VaultAccount] = [
-        VaultAccount(id: "debit", name: "储蓄卡", subtitle: "尾号 8848", balance: 86240.5, symbol: "creditcard.fill", colorHex: 0x123B2E, secondaryHex: 0x1E5C46),
-        VaultAccount(id: "wallet", name: "电子钱包", subtitle: "日常消费", balance: 3268.2, symbol: "wallet.pass.fill", colorHex: 0x7A5A22, secondaryHex: 0xB08A3E),
-        VaultAccount(id: "invest", name: "理财账户", subtitle: "稳健组合", balance: 42150, symbol: "chart.pie.fill", colorHex: 0x2A3A5C, secondaryHex: 0x44598A)
+    init(
+        id: String = UUID().uuidString,
+        name: String,
+        subtitle: String,
+        balance: Double,
+        symbol: String,
+        colorHex: UInt32,
+        secondaryHex: UInt32,
+        isPinned: Bool = false
+    ) {
+        self.id = id
+        self.name = name
+        self.subtitle = subtitle
+        self.balance = balance
+        self.symbol = symbol
+        self.colorHex = colorHex
+        self.secondaryHex = secondaryHex
+        self.isPinned = isPinned
+    }
+
+    /// 账户卡片的图标候选
+    static let symbolOptions: [String] = [
+        "creditcard.fill",
+        "wallet.pass.fill",
+        "chart.pie.fill",
+        "banknote.fill",
+        "building.columns.fill",
+        "yensign.circle.fill"
     ]
+
+    /// 账户卡片的配色候选（深色 -> 浅色渐变）
+    static let colorPresets: [(primary: UInt32, secondary: UInt32)] = [
+        (0x123B2E, 0x1E5C46),
+        (0x7A5A22, 0xB08A3E),
+        (0x2A3A5C, 0x44598A),
+        (0x5B3A6B, 0x8A5FA0),
+        (0x1F4E5F, 0x3C8196),
+        (0x7A3B2E, 0xB05E45)
+    ]
+}
+
+/// 账本模块备份载荷
+struct VaultBackup: Codable {
+    var transactions: [VaultTransaction] = []
+    var accounts: [VaultAccount] = []
+    var monthlyBudget: Double = 8000
+    var budgetAlertEnabled: Bool = true
 }
 
 /// 账本模块运行时。
 ///
-/// 负责账单记录、账户资产、月度预算与同步状态。
-/// 定时同步计时器、常驻异步任务与通知监听在模块关闭时全部终止。
+/// 负责账单记录、账户资产、月度预算与本地数据持久化。
+/// 所有数据（账单 / 账户 / 预算）都由用户自己新增和维护，实时保存到本机。
+/// 定时器、常驻异步任务与通知监听在模块关闭时全部终止。
 @MainActor
 final class VaultRuntime: BaseModuleRuntime {
 
     // MARK: - 已发布状态
 
-    @Published var transactions: [VaultTransaction] = VaultTransaction.samples
-    @Published var accounts: [VaultAccount] = VaultAccount.samples
+    @Published var transactions: [VaultTransaction] = [] {
+        didSet { persist() }
+    }
+
+    @Published var accounts: [VaultAccount] = [] {
+        didSet { persist() }
+    }
 
     /// 月度预算
-    @Published var monthlyBudget: Double = 8000
+    @Published var monthlyBudget: Double = 8000 {
+        didSet { persist() }
+    }
 
     /// 超支提醒
-    @Published var budgetAlertEnabled: Bool = true
+    @Published var budgetAlertEnabled: Bool = true {
+        didSet { persist() }
+    }
 
     /// 账单筛选：0 全部 / 1 支出 / 2 收入
     @Published var filterIndex: Int = 0
 
-    @Published var lastSyncedAt: Date = Date()
-    @Published var syncTip: String = "已自动同步全部账户"
+    /// 最近一次保存时间
+    @Published private(set) var lastSavedAt: Date = Date()
 
-    /// 近 6 个月支出（示例数据）
-    @Published var monthlySpend: [Double] = [5200, 6100, 4800, 7200, 5600, 6420]
+    /// 根据真实账单生成的滚动提示
+    @Published private(set) var insightTip: String = "所有数据仅保存在本机，可随时导出备份"
+
+    private var isRestoring = true
+    private var tipCounter = 0
 
     init() {
         super.init(moduleID: .vault)
+        if let stored = ModuleDataStore.load(VaultBackup.self, module: .vault) {
+            self.transactions = stored.transactions
+            self.accounts = stored.accounts
+            self.monthlyBudget = clamp(stored.monthlyBudget, lower: 2000, upper: 20000)
+            self.budgetAlertEnabled = stored.budgetAlertEnabled
+        }
+        isRestoring = false
+        self.insightTip = buildTip()
     }
 
     // MARK: - 计算属性
 
-    /// 总资产
+    /// 总资产（所有账户余额之和）
     var totalAssets: Double {
         accounts.reduce(0) { $0 + $1.balance }
     }
@@ -178,13 +242,28 @@ final class VaultRuntime: BaseModuleRuntime {
         monthExpense > monthlyBudget
     }
 
-    /// 按筛选条件过滤后的账单
+    /// 按筛选条件过滤并排序后的账单（置顶优先，其次按日期倒序）
     var filteredTransactions: [VaultTransaction] {
+        let list: [VaultTransaction]
         switch filterIndex {
-        case 1: return transactions.filter { !$0.isIncome }
-        case 2: return transactions.filter { $0.isIncome }
-        default: return transactions
+        case 1: list = transactions.filter { !$0.isIncome }
+        case 2: list = transactions.filter { $0.isIncome }
+        default: list = transactions
         }
+        return list.sorted { lhs, rhs in
+            if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
+            return lhs.date > rhs.date
+        }
+    }
+
+    /// 排序后的账户列表（置顶优先，其余保持添加顺序）
+    var sortedAccounts: [VaultAccount] {
+        accounts.enumerated()
+            .sorted { lhs, rhs in
+                if lhs.element.isPinned != rhs.element.isPinned { return lhs.element.isPinned }
+                return lhs.offset < rhs.offset
+            }
+            .map { $0.element }
     }
 
     /// 各分类支出排行（金额从高到低）
@@ -198,16 +277,50 @@ final class VaultRuntime: BaseModuleRuntime {
             .sorted { $0.total > $1.total }
     }
 
+    /// 近 6 个月支出（由真实账单计算，最早月份在前）
+    var monthlySpend: [Double] {
+        let calendar = Calendar.current
+        let now = Date()
+        return (0..<6).reversed().map { offset in
+            guard let monthDate = calendar.date(byAdding: .month, value: -offset, to: now) else { return 0 }
+            return transactions
+                .filter { !$0.isIncome && calendar.isDate($0.date, equalTo: monthDate, toGranularity: .month) }
+                .reduce(0) { $0 + $1.amount }
+        }
+    }
+
+    /// 近 6 个月支出对应的月份标签
+    var monthlySpendLabels: [String] {
+        let calendar = Calendar.current
+        let now = Date()
+        return (0..<6).reversed().map { offset in
+            guard let monthDate = calendar.date(byAdding: .month, value: -offset, to: now) else { return "" }
+            return "\(calendar.component(.month, from: monthDate))月"
+        }
+    }
+
+    /// 已记账天数（从最早一条账单算到今天）
+    var recordDays: Int {
+        guard let earliest = transactions.map({ $0.date }).min() else { return 0 }
+        let calendar = Calendar.current
+        let days = calendar.dateComponents(
+            [.day],
+            from: calendar.startOfDay(for: earliest),
+            to: calendar.startOfDay(for: Date())
+        ).day ?? 0
+        return max(1, days + 1)
+    }
+
     // MARK: - 生命周期
 
     override func configure() {
-        // 1) 同步计时器：每 5 秒刷新一次同步时间
-        let timer = makeTimer(every: 5.0) { [weak self] in
-            self?.lastSyncedAt = Date()
+        // 1) 定时器：按真实数据轮换提示文案
+        let timer = makeTimer(every: 6.0) { [weak self] in
+            self?.rotateTip()
         }
         register(timer: timer)
 
-        // 2) 常驻异步任务：每 25 秒轮换一条理财小贴士
+        // 2) 常驻异步任务：定期轮换提示，保持账单洞察
         let tipTask = Task { @MainActor [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 25_000_000_000)
@@ -217,14 +330,14 @@ final class VaultRuntime: BaseModuleRuntime {
         }
         register(task: tipTask)
 
-        // 3) 通知监听：进入后台时记录同步时间
+        // 3) 通知监听：进入后台时立即落盘保存
         let token = NotificationCenter.default.addObserver(
             forName: UIApplication.didEnterBackgroundNotification,
             object: nil,
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor in
-                self?.lastSyncedAt = Date()
+                self?.persist()
             }
         }
         register(observer: token)
@@ -235,45 +348,191 @@ final class VaultRuntime: BaseModuleRuntime {
         return 0
     }
 
-    private func rotateTip() {
-        let pool = [
-            "已自动同步全部账户",
-            "本月餐饮支出较上月下降 12%",
-            "定投计划运行正常，下次扣款在 15 日",
-            "预算剩余充足，可以放心安排周末活动"
-        ]
-        if let next = pool.randomElement(), next != syncTip {
-            syncTip = next
+    // MARK: - 提示文案（基于真实数据）
+
+    private func buildTip() -> String {
+        if transactions.isEmpty && accounts.isEmpty {
+            return "还没有数据，记一笔账单或添加一个账户，数据会自动保存在本机"
         }
+        let calendar = Calendar.current
+        let monthItems = transactions.filter {
+            calendar.isDate($0.date, equalTo: Date(), toGranularity: .month) && !$0.isIncome
+        }
+        if monthItems.isEmpty {
+            if accounts.isEmpty {
+                return "共 \(transactions.count) 笔账单，本月还没有支出记录"
+            }
+            return "共 \(accounts.count) 个账户 · 总资产 \(shortCurrency(totalAssets))"
+        }
+        if let top = categoryRanking.first {
+            return "本月支出最多的是「\(top.category.title)」\(currency(top.total))，共 \(transactions.count) 笔账单"
+        }
+        return "所有数据仅保存在本机，可随时导出备份"
     }
 
-    // MARK: - 操作
+    private func candidateTips() -> [String] {
+        var tips: [String] = []
+        if !transactions.isEmpty {
+            tips.append("共 \(transactions.count) 笔账单 · 本月支出 \(currency(monthExpense)) · 收入 \(currency(monthIncome))")
+        }
+        if !accounts.isEmpty {
+            tips.append("共 \(accounts.count) 个账户 · 总资产 \(shortCurrency(totalAssets))")
+        }
+        if let top = categoryRanking.first {
+            tips.append("支出最多的分类是「\(top.category.title)」，累计 \(currency(top.total))")
+        }
+        if monthlyBudget > 0 && monthExpense > 0 {
+            let remain = monthlyBudget - monthExpense
+            if remain >= 0 {
+                tips.append("本月预算还剩 \(currency(remain))，已用 \(Int(budgetProgress * 100))%")
+            } else {
+                tips.append("本月已超出预算 \(currency(-remain))")
+            }
+        }
+        if tips.isEmpty {
+            tips.append("所有数据仅保存在本机，可随时导出备份")
+        }
+        return tips
+    }
 
-    func addTransaction(title: String, category: VaultCategory, amount: Double, isIncome: Bool) {
+    private func rotateTip() {
+        let tips = candidateTips()
+        guard !tips.isEmpty else { return }
+        tipCounter += 1
+        insightTip = tips[tipCounter % tips.count]
+    }
+
+    // MARK: - 持久化与备份
+
+    private func makeBackupPayload() -> VaultBackup {
+        VaultBackup(
+            transactions: transactions,
+            accounts: accounts,
+            monthlyBudget: monthlyBudget,
+            budgetAlertEnabled: budgetAlertEnabled
+        )
+    }
+
+    private func persist() {
+        guard !isRestoring else { return }
+        ModuleDataStore.save(makeBackupPayload(), module: .vault)
+        lastSavedAt = Date()
+    }
+
+    /// 生成导出用的备份数据
+    func makeBackupData() throws -> Data {
+        try DataBackup.encode(module: .vault, payload: makeBackupPayload())
+    }
+
+    /// 从备份数据恢复（覆盖当前全部账本数据）
+    func restoreBackup(_ data: Data) throws {
+        let payload = try DataBackup.decode(VaultBackup.self, module: .vault, from: data)
+        isRestoring = true
+        transactions = payload.transactions
+        accounts = payload.accounts
+        monthlyBudget = clamp(payload.monthlyBudget, lower: 2000, upper: 20000)
+        budgetAlertEnabled = payload.budgetAlertEnabled
+        isRestoring = false
+        insightTip = buildTip()
+        persist()
+    }
+
+    // MARK: - 账单操作
+
+    func addTransaction(
+        title: String,
+        category: VaultCategory,
+        amount: Double,
+        isIncome: Bool,
+        date: Date = Date()
+    ) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let item = VaultTransaction(
             title: trimmed.isEmpty ? category.title : trimmed,
             category: category,
             amount: amount,
-            isIncome: isIncome
+            isIncome: isIncome,
+            date: date
         )
         transactions.insert(item, at: 0)
+        insightTip = buildTip()
         Haptics.impact(.light)
+    }
+
+    func updateTransaction(_ item: VaultTransaction) {
+        guard let index = transactions.firstIndex(where: { $0.id == item.id }) else { return }
+        transactions[index] = item
+        insightTip = buildTip()
+        Haptics.impact(.light)
+    }
+
+    func toggleTransactionPin(_ item: VaultTransaction) {
+        guard let index = transactions.firstIndex(where: { $0.id == item.id }) else { return }
+        transactions[index].isPinned.toggle()
+        Haptics.selection()
     }
 
     func deleteTransaction(_ item: VaultTransaction) {
         transactions.removeAll { $0.id == item.id }
+        insightTip = buildTip()
         Haptics.impact(.soft)
     }
 
     /// 生成分类详情页使用的筛选结果
     func transactions(in category: VaultCategory) -> [VaultTransaction] {
-        transactions.filter { $0.category == category }
+        transactions
+            .filter { $0.category == category }
+            .sorted { lhs, rhs in
+                if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
+                return lhs.date > rhs.date
+            }
     }
 
     /// 分类支出合计
     func total(for category: VaultCategory) -> Double {
         transactions(in: category).filter { !$0.isIncome }.reduce(0) { $0 + $1.amount }
+    }
+
+    /// 查找账户
+    func account(withID id: String) -> VaultAccount? {
+        accounts.first { $0.id == id }
+    }
+
+    // MARK: - 账户操作
+
+    func addAccount(name: String, subtitle: String, balance: Double, symbol: String, colorHex: UInt32, secondaryHex: UInt32) {
+        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedSubtitle = subtitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        let account = VaultAccount(
+            name: trimmedName.isEmpty ? "账户" : trimmedName,
+            subtitle: trimmedSubtitle.isEmpty ? "自定义账户" : trimmedSubtitle,
+            balance: balance,
+            symbol: symbol,
+            colorHex: colorHex,
+            secondaryHex: secondaryHex
+        )
+        accounts.insert(account, at: 0)
+        insightTip = buildTip()
+        Haptics.impact(.light)
+    }
+
+    func updateAccount(_ account: VaultAccount) {
+        guard let index = accounts.firstIndex(where: { $0.id == account.id }) else { return }
+        accounts[index] = account
+        insightTip = buildTip()
+        Haptics.impact(.light)
+    }
+
+    func toggleAccountPin(_ account: VaultAccount) {
+        guard let index = accounts.firstIndex(where: { $0.id == account.id }) else { return }
+        accounts[index].isPinned.toggle()
+        Haptics.selection()
+    }
+
+    func deleteAccount(_ account: VaultAccount) {
+        accounts.removeAll { $0.id == account.id }
+        insightTip = buildTip()
+        Haptics.impact(.soft)
     }
 
     // MARK: - 格式化

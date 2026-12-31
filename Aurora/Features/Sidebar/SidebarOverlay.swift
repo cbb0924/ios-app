@@ -73,6 +73,8 @@ struct SidebarOverlay<Content: View>: View {
 
     private func panelLayer(size: CGSize) -> some View {
         let panelWidth = min(326, size.width * 0.84)
+        // 面板高度收短一些，上下留出呼吸感，内容仍可滚动
+        let panelHeight = min(max(size.height * 0.78, 440), 660)
         let hiddenOffset: CGFloat = controller.side == .left ? -(panelWidth + 70) : (panelWidth + 70)
         let baseOffset: CGFloat = controller.isOpen ? 0 : hiddenOffset
         return HStack(spacing: 0) {
@@ -92,7 +94,7 @@ struct SidebarOverlay<Content: View>: View {
             ) {
                 content()
             }
-            .frame(width: panelWidth)
+            .frame(width: panelWidth, height: panelHeight)
             .offset(x: baseOffset + panelDrag)
             .allowsHitTesting(controller.isOpen)
             .simultaneousGesture(panelDragGesture(panelWidth: panelWidth))
@@ -168,7 +170,8 @@ struct SidebarOverlay<Content: View>: View {
 
     /// 手柄手势：拖动跟手；松手吸附最近边缘；朝内滑动或轻点展开面板
     private func handleGesture(size: CGSize) -> some Gesture {
-        DragGesture(minimumDistance: 0)
+        // 使用全局坐标空间，避免手柄跟随移动时本地坐标系跟着变化，导致位移计算不准、无法吸附到最近一侧
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
             .onChanged { value in
                 if !isDraggingHandle {
                     isDraggingHandle = true
@@ -182,6 +185,9 @@ struct SidebarOverlay<Content: View>: View {
                 let ty = value.translation.height
                 let moved = hypot(tx, ty)
                 let currentSide = settings.handleSide
+                let metrics = handleMetrics(in: size)
+                let upperY = size.height - metrics.size / 2 - 2
+                let lowerY = metrics.size / 2 + 2
 
                 // 1) 轻点：展开当前停靠侧的侧边栏
                 if moved < 8 {
@@ -204,12 +210,12 @@ struct SidebarOverlay<Content: View>: View {
                     return
                 }
 
-                // 3) 其它情况：松手后自动吸附到最近的左 / 右边缘，并记录新的纵向位置
-                let metrics = handleMetrics(in: size)
-                let finalX = metrics.baseX + tx
+                // 3) 其它情况：松手后自动吸附到距离最近的一侧边缘，并记录新的纵向位置
+                let minX = metrics.size / 2 + 2
+                let maxX = size.width - metrics.size / 2 - 2
+                let finalX = clamp(metrics.baseX + tx, lower: minX, upper: maxX)
                 let newSide: SidebarSide = finalX < size.width / 2 ? .left : .right
-                let upperY = size.height - metrics.size / 2 - 2
-                let clampedY = clamp(metrics.baseY + ty, lower: metrics.size / 2 + 2, upper: upperY)
+                let clampedY = clamp(metrics.baseY + ty, lower: lowerY, upper: upperY)
                 let newFraction = Double(clamp((clampedY - 8 - metrics.size / 2) / metrics.travel, lower: 0, upper: 1))
                 Haptics.impact(.soft)
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.78)) {

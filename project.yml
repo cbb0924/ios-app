@@ -39,7 +39,8 @@ targets:
     info:
       path: Aurora/Info.plist
       properties:
-        CFBundleDisplayName: Aurora
+        CFBundleDisplayName: 小笼包
+        CFBundleName: 小笼包
         CFBundleShortVersionString: "1.0.0"
         CFBundleVersion: "1"
         UILaunchScreen: {}
@@ -74,7 +75,7 @@ targets:
     info:
       path: AuroraWidgets/Info.plist
       properties:
-        CFBundleDisplayName: Aurora 小组件
+        CFBundleDisplayName: 小笼包 小组件
         CFBundleShortVersionString: "1.0.0"
         CFBundleVersion: "1"
         NSExtension:
