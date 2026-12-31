@@ -7,7 +7,7 @@
 4. 每次改完：git commit → 推送到 origin main → 等 GitHub Actions 构建 → 下载生成的未签名 IPA 到本地 dist/ 并交付。本机（Windows）SSH 到 github.com 不通，origin 已改为 HTTPS（`https://github.com/cbb0924/ios-app.git`）；直连 git push 偶发 502 时改用 GitHub Git Data API 推送脚本。
 5. 更新记录（2026-12-31 用户要求）：每次更新改动都要写进更新记录 —— 在 `Aurora/Core/Models/AppChangelog.swift` 的 `AppChangelog.entries` 最前面追加一条（日期 + 标题 + 条目），四个模块「我的」页签的「更新记录」卡片会自动展示。
 6. IDEA 识别：仓库需保留共享的 `UniAppIos.iml` + `.idea/modules.xml` / `vcs.xml` / `misc.xml`（`.gitignore` 只忽略 workspace.xml 等个人文件）；`Aurora.xcodeproj` 与 `Aurora/Info.plist`、`AuroraWidgets/Info.plist` 已入库（由 CI 的 `Aurora-xcodeproj` artifact 同步），新增 / 删除源文件后需用 XcodeGen 重新生成工程并同步。IntelliJ IDEA 2023.3 + Windows 没有 Swift / iOS 工具链，只能浏览编辑，不能本地编译，构建仍走 CI。
-7. 仅改文档不打 IPA（2026-12-31 用户要求）：只改文档（`*.md` / `docs/` / `.workbuddy/` / `LICENSE`）不触发 GitHub Actions 打包，也不用下载 IPA；工作流已用 `paths-ignore` 跳过。代码 / 工程配置 / 资源改动仍照常构建并下载 IPA。注意：`workflow_dispatch` 可手动强制构建。
+7. 仅改文档不打 IPA（2026-12-31 用户要求）：只改文档 / 规则 / IDE 与 CI 配置（`*.md` / `docs/` / `.workbuddy/` / `.github/` / `.idea/` / `*.iml` / `LICENSE` / `.gitignore`）不触发 GitHub Actions 打包，也不用下载 IPA；工作流已用 `paths-ignore` 跳过。改到 Swift 代码 / 资源 / `project.yml` 才照常构建并下载 IPA。`workflow_dispatch` 可手动强制构建。修这条规则时注意：改工作流文件本身的提交同样被 `.github/**` 忽略，不会再误触发一次构建。
 
 ## 项目信息
 - 仓库：git@github.com:cbb0924/ios-app.git（main）
