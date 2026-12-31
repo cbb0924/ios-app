@@ -281,7 +281,7 @@ struct IslandEditorView: View {
                     }
                 }
                 if draft.kind == .clock || draft.usesLiveTimeText {
-                    Text("实时活动（灵动岛 / 锁屏）挂到后台后只有系统计时文本会继续走动，因此真实灵动岛里的时间统一显示到秒；App 内预览与桌面小组件仍按上面选择的格式显示。")
+                    Text("实时活动（灵动岛 / 锁屏）里的时间与日期按上面选择的格式显示：选「时:分」就只到分钟、不会多出秒；选「时:分:秒」才显示秒（iOS 18 及以上由系统在后台持续刷新，iOS 17 挂后台后会停在校准时刻）。倒计时始终按「N 天」显示。")
                         .font(theme.font(.caption2))
                         .foregroundStyle(theme.textTertiary)
                         .fixedSize(horizontal: false, vertical: true)

@@ -20,6 +20,18 @@ enum AppChangelog {
 
     static let entries: [AppChangelogEntry] = [
         AppChangelogEntry(
+            id: "2026-12-31-island-clock-follows-dateformat",
+            dateText: "2026-12-31",
+            title: "灵动岛时间按设置显示：选「时:分」不再多出秒，挂后台依然自动走动",
+            items: [
+                "iOS 18 及以上改用系统托管的实时时钟文本（TimeDataSource + Date.FormatStyle）：时钟与含时间的日期严格按组件日期格式显示——「时:分」只显示到分钟，只有「时:分:秒」才显示秒；由系统在分钟 / 秒边界自动刷新，App 挂后台、锁屏后仍持续走动，不需要 App 唤醒或推送。",
+                "修复上一版为让后台走时强行在实时活动里显示到秒的问题：紧凑态胶囊、展开态、锁屏卡片与桌面卡片统一遵循所选格式；仅当格式为「时:分:秒」时紧凑态才使用 58pt 宽位，其余保持 44pt。",
+                "倒计时恢复为设置里的展示方式：始终显示「N 天」或「已到达」，不再在实时活动里变成逐秒倒数。",
+                "iOS 17：系统只提供始终带秒的计时文本，实时活动里的「时:分」退化为格式正确的静态时间（回到 App 或零点后台刷新时校正），其余功能不变。",
+                "组件编辑器「日期格式」下方说明同步更新。"
+            ]
+        ),
+        AppChangelogEntry(
             id: "2026-12-31-island-background-clock-ticking",
             dateText: "2026-12-31",
             title: "修复灵动岛时钟挂后台不走：实时活动统一改用系统计时文本",

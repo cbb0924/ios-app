@@ -638,14 +638,19 @@ extension IslandComponent {
     }
 
     /// 实时活动状态刷新用的指纹：文案变化时才更新 ActivityKit 状态，减少无意义刷新。
-    /// 时钟 / 含时间的日期由系统托管文本按秒刷新，指纹只保留「天」粒度，
-    /// 避免前台每秒 / 每分钟重复下发状态。
+    /// - iOS 18+：时钟 / 含时间的日期由系统托管的 `TimeDataSource` 文本按分钟 / 秒自动刷新，
+    ///   指纹只保留「天」粒度，避免前台重复下发状态；
+    /// - iOS 17：实时活动里只能退化为静态时间文本，指纹带上主文案（分钟 / 秒），
+    ///   前台时由运行时按节拍下发新状态，至少在前台能看到走动。
     func liveFingerprint(at date: Date) -> String {
         let info = renderInfo(at: date)
         let badge = info.badge ?? ""
         if usesLiveTimeText {
             let day = Self.dayKey(for: date)
-            return "\(day)|\(info.secondary)|\(badge)|\(palette.rawValue)|\(kind.rawValue)"
+            if #available(iOS 18.0, *) {
+                return "\(day)|\(info.secondary)|\(badge)|\(palette.rawValue)|\(kind.rawValue)"
+            }
+            return "\(day)|\(info.primary)|\(info.secondary)|\(badge)|\(palette.rawValue)|\(kind.rawValue)"
         }
         let trailing = compactTrailingText(at: date)
         return "\(info.primary)|\(info.secondary)|\(trailing)|\(badge)|\(palette.rawValue)|\(kind.rawValue)"

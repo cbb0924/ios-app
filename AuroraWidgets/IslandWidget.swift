@@ -164,7 +164,7 @@ struct IslandWidgetProvider: AppIntentTimelineProvider {
 
         // 一次生成未来 7 天的条目（从今天开始，每天零点切换）：
         // 日期、农历、节气节日与倒计时天数在零点由系统自动翻篇；
-        // 时钟 / 含时间的日期 / 倒计时读数由系统托管文本逐秒刷新，
+        // 时钟 / 含时间的日期按组件设置由系统托管文本刷新（时:分 / 时:分:秒），
         // 不再依赖每分钟重新加载时间线（系统对刷新频率有限制，且挂后台后不会执行）。
         let calendar = Calendar.current
         let startOfToday = calendar.startOfDay(for: now)
@@ -234,7 +234,7 @@ struct IslandWidgetEntryView: View {
     let entry: IslandWidgetEntry
 
     var body: some View {
-        // live: true → 时钟 / 含时间的日期 / 倒计时使用系统托管文本，挂后台也持续刷新
+        // live: true → 时钟 / 含时间的日期按组件设置由系统托管文本刷新，挂后台也持续走动
         IslandCardView(spec: entry.spec, date: entry.date, compact: family == .systemSmall, live: true)
             .containerBackground(for: .widget) {
                 Color(hex: entry.spec.palette.topHex)
