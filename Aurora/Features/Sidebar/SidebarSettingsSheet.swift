@@ -46,7 +46,7 @@ struct SidebarSettingsSheet: View {
                 .foregroundStyle(theme.accent)
                 .frame(width: 40, height: 40)
                 .background(theme.accent.opacity(0.14), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            Text("悬浮手柄拖动后会自动吸附到最近的左 / 右边缘；朝屏幕内侧滑动手柄即可展开当前模块专属的侧边栏。侧边栏在所有页面都会显示。")
+            Text("悬浮手柄可以拖到任意位置，松手后会吸附在较近的一侧并记住该侧；朝屏幕内侧滑动手柄即可展开当前模块专属的侧边栏。觉得挡视野可以在下方把透明度调低。")
                 .font(theme.font(.footnote))
                 .foregroundStyle(theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -102,9 +102,9 @@ struct SidebarSettingsSheet: View {
                     symbol: "circle.lefthalf.filled",
                     title: "手柄透明度",
                     value: env.binding(\.handleOpacity),
-                    range: 0.45...1,
+                    range: SettingsStore.minHandleOpacity...1,
                     step: 0.05,
-                    valueText: "\(Int(env.settings.handleOpacity * 100))%"
+                    valueText: "\(Int((env.settings.handleOpacity * 100).rounded()))%"
                 )
                 SidebarToggleRow(
                     symbol: "iphone.radiowaves.left.and.right",
@@ -121,7 +121,7 @@ struct SidebarSettingsSheet: View {
     private var positionCard: some View {
         AuroraCard(padding: 16) {
             VStack(alignment: .leading, spacing: 12) {
-                SectionHeader(title: "停靠边缘", subtitle: "也可以直接把手柄拖到另一侧")
+                SectionHeader(title: "停靠边缘", subtitle: "接下来展开的面板会从这一侧滑出，也可以直接把手柄拖到另一侧")
                 HStack(spacing: 10) {
                     sideOption(title: "左侧", symbol: "rectangle.leadinghalf.inset.filled", side: .left)
                     sideOption(title: "右侧", symbol: "rectangle.trailinghalf.inset.filled", side: .right)

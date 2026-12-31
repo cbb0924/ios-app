@@ -30,6 +30,9 @@ final class SettingsStore: ObservableObject {
         static let defaultTabPrefix = "aurora.defaultTab."
     }
 
+    /// 手柄允许的最小透明度（10%），再低就几乎看不见了
+    static let minHandleOpacity: Double = 0.1
+
     // MARK: - 属性
 
     /// 是否在所有页面显示侧边栏（可在"我的"页签或侧边栏设置中开关）
@@ -52,7 +55,7 @@ final class SettingsStore: ObservableObject {
         didSet { defaults.set(handleSize, forKey: Keys.handleSize) }
     }
 
-    /// 手柄不透明度（0.45...1）
+    /// 手柄不透明度（0.1...1），可调到很低以避免遮挡页面内容
     @Published var handleOpacity: Double {
         didSet { defaults.set(handleOpacity, forKey: Keys.handleOpacity) }
     }
@@ -99,7 +102,7 @@ final class SettingsStore: ObservableObject {
         let storedSize = defaults.object(forKey: Keys.handleSize) as? Double ?? 54
         self.handleSize = min(max(storedSize, 44), 64)
         let storedOpacity = defaults.object(forKey: Keys.handleOpacity) as? Double ?? 0.96
-        self.handleOpacity = min(max(storedOpacity, 0.45), 1)
+        self.handleOpacity = min(max(storedOpacity, Self.minHandleOpacity), 1)
         self.hapticsEnabled = defaults.object(forKey: Keys.haptics) as? Bool ?? true
         self.activeModuleID = ModuleID(rawValue: defaults.string(forKey: Keys.activeModule) ?? "") ?? .focus
         self.defaultModuleID = ModuleID(rawValue: defaults.string(forKey: Keys.defaultModule) ?? "")

@@ -9,7 +9,7 @@ struct SidebarSettingSection: View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(
                 title: "侧边栏",
-                subtitle: "拖动手柄松手自动吸附最近边缘，向内滑动展开"
+                subtitle: "拖到哪一侧就吸附哪一侧，向内滑动展开；透明度可自定义"
             )
             AuroraCard(padding: 16) {
                 VStack(spacing: 14) {
@@ -34,6 +34,16 @@ struct SidebarSettingSection: View {
                         Spacer(minLength: 8)
                         AuroraToggle(isOn: env.binding(\.sidebarEnabled))
                     }
+                    Divider().overlay(theme.cardBorder)
+                    // 快捷透明度调节：手柄挡视野时可以直接在这里调淡
+                    SidebarSliderRow(
+                        symbol: "circle.lefthalf.filled",
+                        title: "手柄透明度",
+                        value: env.binding(\.handleOpacity),
+                        range: SettingsStore.minHandleOpacity...1,
+                        step: 0.05,
+                        valueText: "\(Int((env.settings.handleOpacity * 100).rounded()))%"
+                    )
                     Divider().overlay(theme.cardBorder)
                     Button {
                         Haptics.selection()

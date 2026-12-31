@@ -150,10 +150,15 @@ struct SidebarOverlay<Content: View>: View {
             isDragging: isDraggingHandle,
             size: metrics.size
         )
-        .opacity(settings.handleOpacity)
+        .opacity(effectiveHandleOpacity)
         .scaleEffect(isDraggingHandle ? 1.08 : 1)
         .position(x: x, y: y)
         .gesture(handleGesture(size: size))
+    }
+
+    /// 手柄实际透明度：拖动时略微提亮，避免透明度调得很低时拖动看不清
+    private var effectiveHandleOpacity: Double {
+        isDraggingHandle ? min(1, settings.handleOpacity + 0.22) : settings.handleOpacity
     }
 
     /// 计算手柄停靠在边缘时的基准位置
@@ -199,7 +204,25 @@ struct SidebarOverlay<Content: View>: View {
                     return
                 }
 
-                // 2) 朝屏幕内侧横向滑动超过阈值：左滑 / 右滑唤出侧边栏
+                // 2) 先根据松手位置判断是否换边：跨过屏幕中线就吸附到另一侧，
+                //    这样从左往右拖手柄时不会被误判成"向内滑动展开侧边栏"
+                let minX = metrics.size / 2 + 2
+                let maxX = size.width - metrics.size / 2 - 2
+                let finalX = clamp(metrics.baseX + tx, lower: minX, upper: maxX)
+                let newSide: SidebarSide = finalX < size.width / 2 ? .left : .right
+                let clampedY = clamp(metrics.baseY + ty, lower: lowerY, upper: upperY)
+                let newFraction = Double(clamp((clampedY - 8 - metrics.size / 2) / metrics.travel, lower: 0, upper: 1))
+                if newSide != currentSide {
+                    Haptics.impact(.soft)
+                    withAnimation(.spring(response: 0.42, dampingFraction: 0.8)) {
+                        dragTranslation = .zero
+                        settings.handleSide = newSide
+                        settings.handleY = newFraction
+                    }
+                    return
+                }
+
+                // 3) 同侧朝屏幕内侧横向滑动超过阈值：左滑 / 右滑唤出侧边栏
                 let inward = currentSide == .left ? tx : -tx
                 if inward > 64 && abs(tx) > abs(ty) * 0.9 {
                     Haptics.impact(.medium)
@@ -210,16 +233,9 @@ struct SidebarOverlay<Content: View>: View {
                     return
                 }
 
-                // 3) 其它情况：松手后自动吸附到距离最近的一侧边缘，并记录新的纵向位置
-                let minX = metrics.size / 2 + 2
-                let maxX = size.width - metrics.size / 2 - 2
-                let finalX = clamp(metrics.baseX + tx, lower: minX, upper: maxX)
-                let newSide: SidebarSide = finalX < size.width / 2 ? .left : .right
-                let clampedY = clamp(metrics.baseY + ty, lower: lowerY, upper: upperY)
-                let newFraction = Double(clamp((clampedY - 8 - metrics.size / 2) / metrics.travel, lower: 0, upper: 1))
+                // 4) 同侧其它情况：松手后吸附回当前边缘，并记录新的纵向位置
                 Haptics.impact(.soft)
                 withAnimation(.spring(response: 0.4, dampingFraction: 0.78)) {
-                    settings.handleSide = newSide
                     settings.handleY = newFraction
                     dragTranslation = .zero
                 }
