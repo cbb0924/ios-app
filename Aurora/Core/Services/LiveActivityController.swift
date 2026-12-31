@@ -23,6 +23,10 @@ final class LiveActivityController: ObservableObject {
     // MARK: - 发起
 
     /// 发起一个实时活动；如果已存在则先结束旧活动。
+    ///
+    /// - Parameters:
+    ///   - countdownStart / countdownEnd: 倒计时的起止时间。传入后锁屏与灵动岛会使用
+    ///     系统托管的计时文本与进度条，App 退到后台被挂起时也会继续走；传 nil 则显示静态 `valueText`。
     func start(
         module: ModuleID,
         title: String,
@@ -30,7 +34,9 @@ final class LiveActivityController: ObservableObject {
         valueText: String,
         unit: String,
         progress: Double,
-        symbol: String
+        symbol: String,
+        countdownStart: Date? = nil,
+        countdownEnd: Date? = nil
     ) {
         guard isSupported else { return }
         if activity != nil {
@@ -44,7 +50,9 @@ final class LiveActivityController: ObservableObject {
             unit: unit,
             progress: min(max(progress, 0), 1),
             symbol: symbol,
-            updatedAt: Date()
+            updatedAt: Date(),
+            countdownStart: countdownStart,
+            countdownEnd: countdownEnd
         )
         do {
             let created = try Activity.request(
@@ -63,14 +71,26 @@ final class LiveActivityController: ObservableObject {
 
     // MARK: - 更新
 
-    /// 更新实时活动的内容（仅在活动进行中生效）
-    func update(valueText: String, subtitle: String? = nil, progress: Double? = nil, unit: String? = nil) {
+    /// 更新实时活动的内容（仅在活动进行中生效）。
+    ///
+    /// `countdownStart` / `countdownEnd` 默认为 nil，即清空托管倒计时、回到静态文本；
+    /// 需要让倒计时继续由系统托管时，请传入最新的起止时间。
+    func update(
+        valueText: String,
+        subtitle: String? = nil,
+        progress: Double? = nil,
+        unit: String? = nil,
+        countdownStart: Date? = nil,
+        countdownEnd: Date? = nil
+    ) {
         guard let activity else { return }
         var state = activity.content.state
         state.valueText = valueText
         if let subtitle { state.subtitle = subtitle }
         if let progress { state.progress = min(max(progress, 0), 1) }
         if let unit { state.unit = unit }
+        state.countdownStart = countdownStart
+        state.countdownEnd = countdownEnd
         state.updatedAt = Date()
         let content = ActivityContent(state: state, staleDate: nil)
         Task { await activity.update(content) }

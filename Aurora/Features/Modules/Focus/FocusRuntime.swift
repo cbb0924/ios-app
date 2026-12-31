@@ -122,6 +122,63 @@ final class FocusRuntime: BaseModuleRuntime {
     /// 本模块独占的灵动岛控制器
     let liveActivity = LiveActivityController()
 
+    // MARK: - 提醒设置（本地通知）
+
+    /// 是否在专注 / 休息结束时弹一条本地通知
+    @Published var notifyPhaseEnd: Bool = true {
+        didSet {
+            guard !isRestoring else { return }
+            defaults.set(notifyPhaseEnd, forKey: ReminderKeys.notifyPhaseEnd)
+            guard isTimerRunning else { return }
+            if notifyPhaseEnd {
+                schedulePhaseEndNotification()
+            } else {
+                NotificationService.cancelPhaseEnd()
+            }
+        }
+    }
+
+    /// 是否开启每日固定时间提醒
+    @Published var dailyReminderEnabled: Bool = false {
+        didSet {
+            guard !isRestoring else { return }
+            defaults.set(dailyReminderEnabled, forKey: ReminderKeys.dailyEnabled)
+            syncDailyReminder(requestPermission: true)
+        }
+    }
+
+    /// 每日提醒的小时（0...23），用户可自由调整，不写死
+    @Published var dailyReminderHour: Int = 12 {
+        didSet {
+            guard !isRestoring else { return }
+            defaults.set(dailyReminderHour, forKey: ReminderKeys.dailyHour)
+            syncDailyReminder(requestPermission: dailyReminderEnabled)
+        }
+    }
+
+    /// 每日提醒的分钟（0...59），用户可自由调整，不写死
+    @Published var dailyReminderMinute: Int = 0 {
+        didSet {
+            guard !isRestoring else { return }
+            defaults.set(dailyReminderMinute, forKey: ReminderKeys.dailyMinute)
+            syncDailyReminder(requestPermission: dailyReminderEnabled)
+        }
+    }
+
+    /// 提醒设置的存储键（存 UserDefaults，不写进模块备份，避免改动既有备份结构）
+    private enum ReminderKeys {
+        static let notifyPhaseEnd = "aurora.focus.notify.phaseEnd"
+        static let dailyEnabled = "aurora.focus.dailyReminder.enabled"
+        static let dailyHour = "aurora.focus.dailyReminder.hour"
+        static let dailyMinute = "aurora.focus.dailyReminder.minute"
+    }
+
+    /// 本轮计时的截止时间：剩余时长完全由它推算，App 从后台恢复时会自动对齐
+    private var timerEndDate: Date?
+    /// 尚未累计进每日统计的专注秒数（满 60 秒记 1 分钟）
+    private var pendingFocusSeconds = 0
+    private let defaults = UserDefaults.standard
+
     private var isRestoring = true
 
     init() {
@@ -135,6 +192,17 @@ final class FocusRuntime: BaseModuleRuntime {
             self.autoStartRest = stored.autoStartRest
             self.liveActivityEnabled = stored.liveActivityEnabled
             self.secondsRemaining = Int(clamp(stored.focusDurationMinutes, lower: 15, upper: 60) * 60)
+        }
+        // 恢复提醒设置（未设置过时：计时结束通知默认开启、每日提醒默认关闭、时间默认 12:00）
+        if defaults.object(forKey: ReminderKeys.notifyPhaseEnd) != nil {
+            self.notifyPhaseEnd = defaults.bool(forKey: ReminderKeys.notifyPhaseEnd)
+        }
+        self.dailyReminderEnabled = defaults.bool(forKey: ReminderKeys.dailyEnabled)
+        if let hour = defaults.object(forKey: ReminderKeys.dailyHour) as? Int {
+            self.dailyReminderHour = min(23, max(0, hour))
+        }
+        if let minute = defaults.object(forKey: ReminderKeys.dailyMinute) as? Int {
+            self.dailyReminderMinute = min(59, max(0, minute))
         }
         isRestoring = false
     }
@@ -251,33 +319,48 @@ final class FocusRuntime: BaseModuleRuntime {
             }
         }
         register(observer: token)
+
+        // 4) 恢复每日提醒：已授权的用户重新登记一次（不弹权限框，避免启动时打扰）
+        syncDailyReminder(requestPermission: false)
     }
 
     override func teardown() -> Int {
+        // 离开模块后计时器会停止，同时撤掉还没触发的「计时结束」提醒，避免误提醒
+        NotificationService.cancelPhaseEnd()
         // 结束本模块发起的灵动岛活动
         return liveActivity.endImmediately() ? 1 : 0
     }
 
     // MARK: - 计时逻辑
 
+    /// 每秒推进：剩余秒数按「截止时间」计算，App 挂起再回来会立刻对齐真实剩余时间。
+    /// 因为灵动岛 / 锁屏上的倒计时已交给系统托管，这里不再每秒更新实时活动，更省电。
     private func tick() {
-        guard isTimerRunning else { return }
-        if secondsRemaining > 0 {
-            secondsRemaining -= 1
-            if phase == .focus, secondsRemaining % 60 == 0 {
-                let key = Self.dayKey(Date())
-                dailyFocus[key, default: 0] += 1
-            }
-            if liveActivity.isActive, secondsRemaining % 5 == 0 {
-                updateLiveActivity()
-            }
+        guard isTimerRunning, let end = timerEndDate else { return }
+        let remaining = max(0, Int(ceil(end.timeIntervalSinceNow)))
+        guard remaining != secondsRemaining else { return }
+        let elapsed = max(0, secondsRemaining - remaining)
+        secondsRemaining = remaining
+        if phase == .focus, elapsed > 0 {
+            creditFocusSeconds(elapsed)
         }
-        if secondsRemaining <= 0 {
+        if remaining <= 0 {
             completePhase()
         }
     }
 
+    /// 按实际经过的秒数累计专注时间，满 60 秒记入 1 分钟
+    private func creditFocusSeconds(_ seconds: Int) {
+        pendingFocusSeconds += seconds
+        let minutes = pendingFocusSeconds / 60
+        guard minutes > 0 else { return }
+        pendingFocusSeconds %= 60
+        let key = Self.dayKey(Date())
+        dailyFocus[key, default: 0] += minutes
+    }
+
     private func completePhase() {
+        NotificationService.cancelPhaseEnd()
         if phase == .focus {
             completedSessions += 1
             Haptics.notify(.success)
@@ -285,6 +368,7 @@ final class FocusRuntime: BaseModuleRuntime {
                 phase = .rest
                 secondsRemaining = totalSeconds
                 isTimerRunning = true
+                beginCountdown()
                 if liveActivityEnabled {
                     liveActivity.end()
                     startLiveActivity()
@@ -292,6 +376,7 @@ final class FocusRuntime: BaseModuleRuntime {
             } else {
                 phase = .rest
                 isTimerRunning = false
+                timerEndDate = nil
                 secondsRemaining = totalSeconds
                 liveActivity.end()
             }
@@ -299,6 +384,7 @@ final class FocusRuntime: BaseModuleRuntime {
             Haptics.notify(.success)
             phase = .focus
             isTimerRunning = false
+            timerEndDate = nil
             secondsRemaining = totalSeconds
             liveActivity.end()
         }
@@ -319,10 +405,50 @@ final class FocusRuntime: BaseModuleRuntime {
     }
 
     private func handleEnterBackground() {
+        // 倒计时已交给系统托管（计时文本 + 进度条 + 本地通知），进后台只需保存数据
         persist()
-        if isTimerRunning && liveActivityEnabled {
-            updateLiveActivity()
+    }
+
+    // MARK: - 提醒
+
+    /// 记录本轮截止时间，并按用户当前设置的剩余时长预约「结束提醒」
+    private func beginCountdown() {
+        let end = Date().addingTimeInterval(TimeInterval(max(1, secondsRemaining)))
+        timerEndDate = end
+        schedulePhaseEndNotification()
+    }
+
+    /// 按当前阶段预约计时结束的本地通知（触发时间来自实际剩余时长，不是写死的分钟数）
+    private func schedulePhaseEndNotification() {
+        guard notifyPhaseEnd, let end = timerEndDate else { return }
+        if phase == .focus {
+            NotificationService.schedulePhaseEnd(
+                at: end,
+                title: "专注完成",
+                body: "这一轮专注结束啦，起来休息一下吧。"
+            )
+        } else {
+            NotificationService.schedulePhaseEnd(
+                at: end,
+                title: "休息结束",
+                body: "休息时间到，开始下一轮专注吧。"
+            )
         }
+    }
+
+    /// 同步每日提醒：开关关闭就取消；打开则按用户设置的时间登记每天的重复提醒
+    private func syncDailyReminder(requestPermission: Bool) {
+        guard dailyReminderEnabled else {
+            NotificationService.cancelDaily()
+            return
+        }
+        NotificationService.scheduleDaily(
+            hour: dailyReminderHour,
+            minute: dailyReminderMinute,
+            title: "小笼包 · 每日专注提醒",
+            body: "今天也来专注一会儿吧，保持属于你的节奏。",
+            requestPermission: requestPermission
+        )
     }
 
     // MARK: - 持久化与备份
@@ -372,11 +498,14 @@ final class FocusRuntime: BaseModuleRuntime {
     func toggleTimer() {
         isTimerRunning.toggle()
         if isTimerRunning {
+            beginCountdown()
             Haptics.impact(.light)
             if liveActivityEnabled {
                 startLiveActivity()
             }
         } else {
+            timerEndDate = nil
+            NotificationService.cancelPhaseEnd()
             Haptics.impact(.soft)
             liveActivity.end()
         }
@@ -384,6 +513,8 @@ final class FocusRuntime: BaseModuleRuntime {
 
     func resetTimer() {
         isTimerRunning = false
+        timerEndDate = nil
+        NotificationService.cancelPhaseEnd()
         secondsRemaining = totalSeconds
         liveActivity.end()
         Haptics.impact(.soft)
@@ -393,6 +524,8 @@ final class FocusRuntime: BaseModuleRuntime {
     func skipPhase() {
         phase = phase == .focus ? .rest : .focus
         isTimerRunning = false
+        timerEndDate = nil
+        NotificationService.cancelPhaseEnd()
         secondsRemaining = totalSeconds
         liveActivity.end()
         Haptics.impact(.light)
@@ -401,6 +534,8 @@ final class FocusRuntime: BaseModuleRuntime {
     // MARK: - 灵动岛
 
     private func startLiveActivity() {
+        // 倒计时起止时间交给系统托管：App 挂起后灵动岛 / 锁屏仍会继续走字
+        let start = timerEndDate.map { $0.addingTimeInterval(-TimeInterval(totalSeconds)) }
         liveActivity.start(
             module: .focus,
             title: phase == .focus ? "专注进行中" : "休息一下",
@@ -408,12 +543,10 @@ final class FocusRuntime: BaseModuleRuntime {
             valueText: remainingText,
             unit: "剩余",
             progress: progress,
-            symbol: phase.symbol
+            symbol: phase.symbol,
+            countdownStart: start,
+            countdownEnd: timerEndDate
         )
-    }
-
-    private func updateLiveActivity() {
-        liveActivity.update(valueText: remainingText, progress: progress)
     }
 
     // MARK: - 任务清单

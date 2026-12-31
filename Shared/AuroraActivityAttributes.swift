@@ -23,6 +23,11 @@ struct AuroraActivityAttributes: ActivityAttributes {
         var symbol: String
         /// 最近一次更新时间
         var updatedAt: Date
+        /// 倒计时开始时间；与 `countdownEnd` 同时有值时，锁屏 / 灵动岛改用系统托管的计时文本
+        /// （由系统逐秒渲染，App 被挂起后仍会继续走字）
+        var countdownStart: Date? = nil
+        /// 倒计时结束时间；为 nil 时视图回退到静态的 `valueText`（心率、已用时等场景）
+        var countdownEnd: Date? = nil
     }
 
     /// 所属模块的 rawValue（"focus" / "pulse" / "vault"）
