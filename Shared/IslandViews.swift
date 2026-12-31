@@ -285,12 +285,17 @@ struct IslandCompactText: View {
     static let fixedWidth: CGFloat = 44
 
     var body: some View {
-        Text(spec.compactTrailingText(at: date, metrics: metrics))
+        let text = spec.compactTrailingText(at: date, metrics: metrics)
+        Text(text)
             .font(.system(size: 13, weight: .bold, design: .rounded))
             .foregroundStyle(spec.palette.accentColor)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
             .monospacedDigit()
+            // 系统允许实时活动在「数据更新时」播放不超过 2 秒的过渡动画：
+            // 数值变化时用数字滚动过渡，是灵动岛里少数能真正跑起来的动效
+            .contentTransition(.numericText(countsDown: false))
+            .animation(.snappy(duration: 0.45), value: text)
             .frame(width: Self.fixedWidth, alignment: .center)
     }
 }

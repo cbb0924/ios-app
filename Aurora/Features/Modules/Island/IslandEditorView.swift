@@ -438,7 +438,7 @@ struct IslandEditorView: View {
                         animationButton(style)
                     }
                 }
-                Text(draft.resolvedAnimation.detail + "。可在上方「实时预览」查看效果；开启系统「减弱动态效果」后会自动停用。")
+                Text(draft.resolvedAnimation.detail + "。留白动效在上方「实时预览」中完整播放；真机灵动岛的中间区域是摄像头开孔，且系统实时活动不支持常驻循环动画（只允许数据更新时 ≤2 秒的过渡），因此真机上主要在数值刷新时看到滚动过渡。开启系统「减弱动态效果」会自动停用。")
                     .font(theme.font(.caption2))
                     .foregroundStyle(theme.textTertiary)
                     .fixedSize(horizontal: false, vertical: true)
