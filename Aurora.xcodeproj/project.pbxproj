@@ -1,0 +1,1012 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		04AE760C7BCE9F30AC9243CC /* IslandCustomIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 560213C9280A9E9AB659C12D /* IslandCustomIcons.swift */; };
+		051BCFAEC1852A05B514E93D /* PulseWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD353C9936F6E53C0E3BC3A /* PulseWidget.swift */; };
+		087DACDDA27D336C2A6F103E /* IslandAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4754F83FF02CC841DB15BA71 /* IslandAssets.xcassets */; };
+		088AE9CE7F8CB625E3F10AE6 /* VaultWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C6F31DC38B66688DCE445FF /* VaultWidget.swift */; };
+		092352011A1B213EA56E682A /* IslandViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1688FD06298DA7FDC279A8FB /* IslandViews.swift */; };
+		099197DDDC8FD3B99EC8F4F5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F05A166D66795EEA594B0475 /* RootView.swift */; };
+		0B38FF0B755D53313AA8C300 /* FocusMeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95242F1B98F2A9FC86A92F2A /* FocusMeView.swift */; };
+		0B60A3737052FA9493430380 /* ModuleSwitchConfirmDialog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E04B4DC9B408D76CEE5EF80 /* ModuleSwitchConfirmDialog.swift */; };
+		0DB855883AA400D354C6D81C /* ProfileHeaderCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA5CF56A0DCBD8355E4E5CC4 /* ProfileHeaderCard.swift */; };
+		0EA1A49B2AF2FAAB2ED89D8F /* IslandActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2BE5697E09DF960E76A0416 /* IslandActivityAttributes.swift */; };
+		17D588E3226877E5527D54DE /* AppEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16810A456A43604C5849F0EB /* AppEnvironment.swift */; };
+		183E4980AC2722B5DB717AE6 /* AuroraApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = AAF5530D40ADF7C5DD9002D2 /* AuroraApp.swift */; };
+		1EE43ED24C4427BBF3A7DA5C /* IslandSidebarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 202E63A4C0DF62ADD91790FF /* IslandSidebarContent.swift */; };
+		20822D8AAB9E179A8CAFB27A /* IslandViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1688FD06298DA7FDC279A8FB /* IslandViews.swift */; };
+		213046C9ECBCA9C5D3D21299 /* AuroraToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9663AC2F5CA8906B268E3785 /* AuroraToggle.swift */; };
+		23A39970569B6D7E7266D28F /* IslandAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4754F83FF02CC841DB15BA71 /* IslandAssets.xcassets */; };
+		24E75D713C9DD2A0F9CBB04F /* AuroraLiveActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F153C81EFA6F141ED27E9D4 /* AuroraLiveActivityView.swift */; };
+		2E34137F8A70EC1AF9B23570 /* PulseModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8AFF3C6CFC2CE3F582E966B /* PulseModuleView.swift */; };
+		338E7B6A924E75EBEC5B086A /* AuroraButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A727EA0F4341DCD71CCB56D0 /* AuroraButtons.swift */; };
+		33E5AF201AFE0C64E18E3544 /* ModuleTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = B209336585C3D2EA0E2F6344 /* ModuleTab.swift */; };
+		366745A993478EBACB709522 /* RingProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0726619012375EA1F52FD643 /* RingProgressView.swift */; };
+		37E6471F33B82B110ACA2DB9 /* VaultMeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6411C2187EDB049E22AD0F13 /* VaultMeView.swift */; };
+		38DC6A5065B9A99BBA1472F0 /* ChangelogCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 976F67F4A16188E6C9DE0B7B /* ChangelogCard.swift */; };
+		3976A866C61B457D992BD14B /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF8CBE5D2EF0451B95FE672 /* Color+Hex.swift */; };
+		3A214A14BC9FF5467A6C47A2 /* ModuleDataBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = EAC53E88C2982B9976A05576 /* ModuleDataBackup.swift */; };
+		3A4C2B06775D09578EC0D6F9 /* PulseDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 192E1CB41FF99A6A3B0C0A44 /* PulseDetailViews.swift */; };
+		3CD589DB24176DAE50D89E2E /* ModuleID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9037AF2B3CE0D6C88CEDAAC3 /* ModuleID.swift */; };
+		3DDD3571A807E656C8F5F0B8 /* ModuleSwitchOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A43355E7C3B52BC84F37AA3 /* ModuleSwitchOverlay.swift */; };
+		449AA834ACDE8E2BDEEFCA5F /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 216EF47DB4727DF3A1724381 /* Haptics.swift */; };
+		452A3E9C812C89CF3E55414F /* SidebarComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6785ADE42A24A7091B5993CD /* SidebarComponents.swift */; };
+		4614F032F3501A45DBB0FD6C /* AuroraTabBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2440A1E569564A28A8BDEDE /* AuroraTabBar.swift */; };
+		4853F903A01800EEA14873F3 /* SectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F0337EDDDB1D335AE64D11D /* SectionHeader.swift */; };
+		48E2C2332C23C3ABA31CEB68 /* IslandMeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E176E4D5D6F3AE00B34B9525 /* IslandMeView.swift */; };
+		49E1AAFB8AD3B8336DDF66DE /* BaseModuleRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8FF8252B6967AA24C9FB92D6 /* BaseModuleRuntime.swift */; };
+		4ABBD51889EC3245530F9134 /* ThemeEnvironment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01AF22FEEC83FF5A1B529A79 /* ThemeEnvironment.swift */; };
+		4BC59166E57F3606855CE9B2 /* IslandCustomIcons.swift in Sources */ = {isa = PBXBuildFile; fileRef = 560213C9280A9E9AB659C12D /* IslandCustomIcons.swift */; };
+		567A5BE295ADC1949F13429C /* SidebarOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72D322900798AD596933353E /* SidebarOverlay.swift */; };
+		58FCA26176CAB7E07C7C8FCA /* ModuleSwitcherSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B56C58054065CF9D15FC8F2 /* ModuleSwitcherSection.swift */; };
+		596598A6B41B17A540BEDE0D /* FocusModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA8C4ABC51FB0044FD54446 /* FocusModuleView.swift */; };
+		59ADA4912DB33544546DD073 /* PulseMeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A175387145DCF13A49FC1207 /* PulseMeView.swift */; };
+		5C4EFA55E821DF5CA967FB90 /* FocusTasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41B2ACA12028D5F904E582BA /* FocusTasksView.swift */; };
+		5EF1A873C9AA7442F8CB84E2 /* ModuleFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = BE04785AEBBC5FB6773F9834 /* ModuleFactory.swift */; };
+		5FCF4534D30D4A87FB7F63AC /* IslandMidnightRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0F5B3654428EC96B15B65D10 /* IslandMidnightRefresh.swift */; };
+		615238CC4601405F327C976D /* IslandPreviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72957088CB1F0A22504080C5 /* IslandPreviewView.swift */; };
+		6BCEFE63DC95E527BC261BAA /* ModuleTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = B209336585C3D2EA0E2F6344 /* ModuleTab.swift */; };
+		6C1CFF7BF1D64024C14BED1C /* PulseWorkoutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C6532C08A4D252D1835FE3D /* PulseWorkoutsView.swift */; };
+		6DDCE8CFBA01668D921C8EDD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 370783E248D9D052F7D8B039 /* Assets.xcassets */; };
+		6F45F94C57179B297FD61082 /* IslandLiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47C0E40AE2265A6397E94D10 /* IslandLiveActivityController.swift */; };
+		71CE55C0A0C4FB1C2F0AF8FC /* IslandModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BFFF8D10F89908B1678167F /* IslandModels.swift */; };
+		728E7536563A8F25DB7C9239 /* SidebarSettingsSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BA5A333E24CBE0F7379C447 /* SidebarSettingsSheet.swift */; };
+		7449250381F0F5BF568555AD /* AppChangelog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42FE463E7BC0B0AEC2128AC6 /* AppChangelog.swift */; };
+		774C36C98BCD03E59F3E90EC /* ToastOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19A802EC8B6F550378127782 /* ToastOverlay.swift */; };
+		77AF700F49C4C73579883195 /* DetailPayload.swift in Sources */ = {isa = PBXBuildFile; fileRef = BFA8CA859D12A05C6A87A5A6 /* DetailPayload.swift */; };
+		785D58FF21146F309C5204E3 /* PillSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2483BC9A5AA6E6EC67346335 /* PillSelector.swift */; };
+		7930E4E22C1B3F9B91EBF27A /* SidebarController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A7B3CBCC57A27F0542817DF /* SidebarController.swift */; };
+		7E9B72DD8311C9BE2117D39E /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1C85829DA324B022F2DC16 /* SettingsStore.swift */; };
+		7F0D3660C4ED708572290B0C /* AuroraWidgetsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 119B0570BDA7DF534257A45E /* AuroraWidgetsBundle.swift */; };
+		81CFD96AD85DC05289B137C1 /* IslandCustomIconStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A17230DD68EB62E562856C7 /* IslandCustomIconStore.swift */; };
+		856610CA826839DEF12DB5F4 /* PulseDashboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FB2137654DD9FADE142BC99 /* PulseDashboardView.swift */; };
+		888E2904C9CB0DF060FED727 /* FocusSidebarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B6643DE444D852F1F9F2654 /* FocusSidebarContent.swift */; };
+		8B0F1E8C187EC778F01AD640 /* SidebarHandleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2C898EBB04EE41C7BFFD22E /* SidebarHandleView.swift */; };
+		8C558AAB43E63B9F1C615BE3 /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F33A08C37077A29A50BD701 /* NotificationService.swift */; };
+		8F4A4FA1C1E72912F25F72D3 /* ModuleTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D8E970907353DEEACB8EA84 /* ModuleTheme.swift */; };
+		9189BE7198F9B74C49CCF178 /* AuroraCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FD3E3A97E38B0ADC35075A0 /* AuroraCard.swift */; };
+		92DA9E48B0717BEC408123B4 /* VaultRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD19F4FEE9B5BCBA5119A31 /* VaultRuntime.swift */; };
+		944B79AB538619492012FFCC /* VaultSidebarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEEC11C5523FB82F2AA32C0F /* VaultSidebarContent.swift */; };
+		948FA7504ED4E541DD85848F /* IslandWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C13C9194E0F2B09ABBBDFC /* IslandWidget.swift */; };
+		97ECA983104DAF55196220BA /* PulseSidebarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3165FAA3EB32F79C0D93E11E /* PulseSidebarContent.swift */; };
+		9FDD38F4D034BD941BAA9405 /* AuroraWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3CD536539F251B391C82D31E /* AuroraWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		9FE3665FBE24A0970F65580A /* VaultDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6E2939FF777B23872A4F2D /* VaultDetailViews.swift */; };
+		A2E00D873450D4E26B77005E /* Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC2C355D63B5790334F2C05B /* Helpers.swift */; };
+		AB472C6B34A98D23F6964C21 /* VaultLedgerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0428AA0806C1099A801037D /* VaultLedgerView.swift */; };
+		ACA5684EDF4CA8AEA80F0858 /* IslandModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BFFF8D10F89908B1678167F /* IslandModels.swift */; };
+		ACC1C517022B3E751A054FFB /* IslandMockViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F72FB523425FDCAA22A92DEF /* IslandMockViews.swift */; };
+		AF412052E5EAAA3F45E4A666 /* IslandStudioView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FFE0B4B7742E9906DA7AA50 /* IslandStudioView.swift */; };
+		AFAC5BE430AA00D5200CDABA /* LaunchPreferenceSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56755590149E414D9DFCE991 /* LaunchPreferenceSection.swift */; };
+		B0C316CCBBF77F77A07691D3 /* IslandLiveActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9444A6E1344694E0A7FF4C56 /* IslandLiveActivityView.swift */; };
+		B107119C539D6062D6D8CA52 /* SparklineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12F90D98ACEEB95BB55C5C21 /* SparklineView.swift */; };
+		B48C2C7BBA7B8D84A30EEC84 /* ModuleID.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9037AF2B3CE0D6C88CEDAAC3 /* ModuleID.swift */; };
+		B56D36FE063C9359E174E713 /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B477ADB2C75DCD08911EF862 /* LiveActivityController.swift */; };
+		B85EE88FF36C7AB1C0BE3819 /* ModuleDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1DF56CB482D66FD7A1C504 /* ModuleDetailView.swift */; };
+		BAFBFA12E47AAD308780EFC6 /* StatTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = D62D95FD4E60C40F115ADFB3 /* StatTile.swift */; };
+		BB07098ED028442ADE323A70 /* WidgetTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = C637096CAE6AC52D247BB494 /* WidgetTheme.swift */; };
+		BB0D896F11B4353998E1566D /* ToastCenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE6BA30D78F919F5404EB8C /* ToastCenter.swift */; };
+		BB90298558854E7969A2092D /* FocusTaskRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59F8BE0D37BAD24FAB43CEF1 /* FocusTaskRow.swift */; };
+		BBCBBF7EE0778B8F86017B01 /* FocusDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49FAAEA6DBB054300C4E3AB /* FocusDetailViews.swift */; };
+		BE4925CBB946459FF0810FF8 /* ChineseCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA696143C19CE42C37AB3A5 /* ChineseCalendar.swift */; };
+		BE5B79218AABF1D24C3FE60E /* ChineseCalendar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFA696143C19CE42C37AB3A5 /* ChineseCalendar.swift */; };
+		BE99284DBA5AD5F0A128D63A /* AuroraActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0AD33438E39047684B083FB /* AuroraActivityAttributes.swift */; };
+		BEFDC21D2115B3181021790A /* SidebarSettingSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE358876B00DFE5540C40AFA /* SidebarSettingSection.swift */; };
+		BF2A4798BB4250EE753B2AB9 /* PulseRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 34E30B1E69A428E7387A231F /* PulseRuntime.swift */; };
+		C7618FE5659DBC427DCFD144 /* IslandRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 581165A710BDB6A29FB8260D /* IslandRuntime.swift */; };
+		CB1E8F7108A6802595E3D944 /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF8CBE5D2EF0451B95FE672 /* Color+Hex.swift */; };
+		CC86E1D2C21EABBF84E898C6 /* FocusRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 411B194C0878FA97517CC357 /* FocusRuntime.swift */; };
+		D07F7733843B4E186FD0F4AA /* IslandModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928D7121C9DCE11E8291BA40 /* IslandModuleView.swift */; };
+		D2CF41121E0463CC44A6DE85 /* ModuleDailyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE888A29812A1F055731CC3 /* ModuleDailyWidgets.swift */; };
+		D33785A5D74C5F9DBF1ED4B6 /* VaultModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6463FFAC99A10CB08C85206E /* VaultModuleView.swift */; };
+		D3DC931C28A5795332ECCE78 /* ModuleContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 826D717CE1904B3174CD66BC /* ModuleContainerView.swift */; };
+		D5D24B866A422DF6C929A0F6 /* IslandActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2BE5697E09DF960E76A0416 /* IslandActivityAttributes.swift */; };
+		DA44C73CF6A158B5D7D9F689 /* ModuleRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71ABD1AEFDDE5C7EBB57485 /* ModuleRouter.swift */; };
+		DA4D3A2D5FDCDEE52E2F9799 /* IslandEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECED3F29FC41671518126792 /* IslandEditorView.swift */; };
+		DD105EF935310B7B65DE9FCA /* FocusWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 491EADE29A71489FDA517BDF /* FocusWidget.swift */; };
+		DDB207ABE28FED200532FF43 /* BarChartView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F4145DDF1E6D12441EEE6EF /* BarChartView.swift */; };
+		E0385B5788615D1FDABE924A /* AuroraActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0AD33438E39047684B083FB /* AuroraActivityAttributes.swift */; };
+		E52D65E0E994AAC6C4A26E9A /* VaultAssetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 899BF8B80F16DA79EB16ACD5 /* VaultAssetsView.swift */; };
+		E58DE6B15DB70B33CB354F8E /* IslandIconLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA40A0A2E63C2CC1A205904D /* IslandIconLibraryView.swift */; };
+		E5E0A374BB5D2B7BA511D158 /* SidebarPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19A430DB1B9A2B1AFC706BAA /* SidebarPanel.swift */; };
+		ED97B4A29260636441BACFFF /* ModuleTabHost.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A68FDC39E45FFC0B3CFB976 /* ModuleTabHost.swift */; };
+		F2591C568E8AA04660285CC6 /* ModulePage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDAC33C7F7C8BBE49CDC6AF /* ModulePage.swift */; };
+		F5B7CBAAFFF49FF484E0C0C0 /* AuroraSlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6781F8F5B51D01DBCDB078D2 /* AuroraSlider.swift */; };
+		FFA84374B12778E054B37D4E /* FocusHomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85BBFA6B217C983F983B39FC /* FocusHomeView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		536A375D96432F5AE96E0948 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F5D86FCEB22D9DBE7ED24A12 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D96C476148C6407E6FDCCA54;
+			remoteInfo = AuroraWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		531B6170A7CFCFC9AA165267 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				9FDD38F4D034BD941BAA9405 /* AuroraWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		01AF22FEEC83FF5A1B529A79 /* ThemeEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ThemeEnvironment.swift; sourceTree = "<group>"; };
+		0726619012375EA1F52FD643 /* RingProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RingProgressView.swift; sourceTree = "<group>"; };
+		0A7B3CBCC57A27F0542817DF /* SidebarController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarController.swift; sourceTree = "<group>"; };
+		0C6F31DC38B66688DCE445FF /* VaultWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultWidget.swift; sourceTree = "<group>"; };
+		0F5B3654428EC96B15B65D10 /* IslandMidnightRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandMidnightRefresh.swift; sourceTree = "<group>"; };
+		0FD353C9936F6E53C0E3BC3A /* PulseWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseWidget.swift; sourceTree = "<group>"; };
+		119B0570BDA7DF534257A45E /* AuroraWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraWidgetsBundle.swift; sourceTree = "<group>"; };
+		12F90D98ACEEB95BB55C5C21 /* SparklineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparklineView.swift; sourceTree = "<group>"; };
+		16810A456A43604C5849F0EB /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
+		1688FD06298DA7FDC279A8FB /* IslandViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandViews.swift; sourceTree = "<group>"; };
+		192E1CB41FF99A6A3B0C0A44 /* PulseDetailViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseDetailViews.swift; sourceTree = "<group>"; };
+		19A430DB1B9A2B1AFC706BAA /* SidebarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarPanel.swift; sourceTree = "<group>"; };
+		19A802EC8B6F550378127782 /* ToastOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastOverlay.swift; sourceTree = "<group>"; };
+		202E63A4C0DF62ADD91790FF /* IslandSidebarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandSidebarContent.swift; sourceTree = "<group>"; };
+		216EF47DB4727DF3A1724381 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
+		2483BC9A5AA6E6EC67346335 /* PillSelector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PillSelector.swift; sourceTree = "<group>"; };
+		2A68FDC39E45FFC0B3CFB976 /* ModuleTabHost.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleTabHost.swift; sourceTree = "<group>"; };
+		2BFFF8D10F89908B1678167F /* IslandModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandModels.swift; sourceTree = "<group>"; };
+		2DD19F4FEE9B5BCBA5119A31 /* VaultRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultRuntime.swift; sourceTree = "<group>"; };
+		2EE6BA30D78F919F5404EB8C /* ToastCenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ToastCenter.swift; sourceTree = "<group>"; };
+		2EE888A29812A1F055731CC3 /* ModuleDailyWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleDailyWidgets.swift; sourceTree = "<group>"; };
+		3165FAA3EB32F79C0D93E11E /* PulseSidebarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseSidebarContent.swift; sourceTree = "<group>"; };
+		34E30B1E69A428E7387A231F /* PulseRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseRuntime.swift; sourceTree = "<group>"; };
+		370783E248D9D052F7D8B039 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		3CD536539F251B391C82D31E /* AuroraWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = AuroraWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		3D8E970907353DEEACB8EA84 /* ModuleTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleTheme.swift; sourceTree = "<group>"; };
+		3F153C81EFA6F141ED27E9D4 /* AuroraLiveActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraLiveActivityView.swift; sourceTree = "<group>"; };
+		3FFE0B4B7742E9906DA7AA50 /* IslandStudioView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandStudioView.swift; sourceTree = "<group>"; };
+		411B194C0878FA97517CC357 /* FocusRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusRuntime.swift; sourceTree = "<group>"; };
+		41B2ACA12028D5F904E582BA /* FocusTasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTasksView.swift; sourceTree = "<group>"; };
+		42FE463E7BC0B0AEC2128AC6 /* AppChangelog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppChangelog.swift; sourceTree = "<group>"; };
+		4754F83FF02CC841DB15BA71 /* IslandAssets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = IslandAssets.xcassets; sourceTree = "<group>"; };
+		47C0E40AE2265A6397E94D10 /* IslandLiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandLiveActivityController.swift; sourceTree = "<group>"; };
+		491EADE29A71489FDA517BDF /* FocusWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusWidget.swift; sourceTree = "<group>"; };
+		4B56C58054065CF9D15FC8F2 /* ModuleSwitcherSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleSwitcherSection.swift; sourceTree = "<group>"; };
+		4E04B4DC9B408D76CEE5EF80 /* ModuleSwitchConfirmDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleSwitchConfirmDialog.swift; sourceTree = "<group>"; };
+		4EDAC33C7F7C8BBE49CDC6AF /* ModulePage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModulePage.swift; sourceTree = "<group>"; };
+		4F0337EDDDB1D335AE64D11D /* SectionHeader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionHeader.swift; sourceTree = "<group>"; };
+		4F6E2939FF777B23872A4F2D /* VaultDetailViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultDetailViews.swift; sourceTree = "<group>"; };
+		4FB2137654DD9FADE142BC99 /* PulseDashboardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseDashboardView.swift; sourceTree = "<group>"; };
+		4FD3E3A97E38B0ADC35075A0 /* AuroraCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraCard.swift; sourceTree = "<group>"; };
+		560213C9280A9E9AB659C12D /* IslandCustomIcons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandCustomIcons.swift; sourceTree = "<group>"; };
+		56755590149E414D9DFCE991 /* LaunchPreferenceSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchPreferenceSection.swift; sourceTree = "<group>"; };
+		56C13C9194E0F2B09ABBBDFC /* IslandWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandWidget.swift; sourceTree = "<group>"; };
+		57F823E814B0A6A68B3B0598 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		581165A710BDB6A29FB8260D /* IslandRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandRuntime.swift; sourceTree = "<group>"; };
+		59F8BE0D37BAD24FAB43CEF1 /* FocusTaskRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTaskRow.swift; sourceTree = "<group>"; };
+		5AF8CBE5D2EF0451B95FE672 /* Color+Hex.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Hex.swift"; sourceTree = "<group>"; };
+		5C1DF56CB482D66FD7A1C504 /* ModuleDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleDetailView.swift; sourceTree = "<group>"; };
+		5F4145DDF1E6D12441EEE6EF /* BarChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarChartView.swift; sourceTree = "<group>"; };
+		6411C2187EDB049E22AD0F13 /* VaultMeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultMeView.swift; sourceTree = "<group>"; };
+		6463FFAC99A10CB08C85206E /* VaultModuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultModuleView.swift; sourceTree = "<group>"; };
+		6781F8F5B51D01DBCDB078D2 /* AuroraSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraSlider.swift; sourceTree = "<group>"; };
+		6785ADE42A24A7091B5993CD /* SidebarComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarComponents.swift; sourceTree = "<group>"; };
+		6F33A08C37077A29A50BD701 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		72957088CB1F0A22504080C5 /* IslandPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandPreviewView.swift; sourceTree = "<group>"; };
+		72D322900798AD596933353E /* SidebarOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarOverlay.swift; sourceTree = "<group>"; };
+		7BA5A333E24CBE0F7379C447 /* SidebarSettingsSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarSettingsSheet.swift; sourceTree = "<group>"; };
+		826D717CE1904B3174CD66BC /* ModuleContainerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleContainerView.swift; sourceTree = "<group>"; };
+		85BBFA6B217C983F983B39FC /* FocusHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusHomeView.swift; sourceTree = "<group>"; };
+		899BF8B80F16DA79EB16ACD5 /* VaultAssetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultAssetsView.swift; sourceTree = "<group>"; };
+		8A43355E7C3B52BC84F37AA3 /* ModuleSwitchOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleSwitchOverlay.swift; sourceTree = "<group>"; };
+		8FF8252B6967AA24C9FB92D6 /* BaseModuleRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BaseModuleRuntime.swift; sourceTree = "<group>"; };
+		9037AF2B3CE0D6C88CEDAAC3 /* ModuleID.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleID.swift; sourceTree = "<group>"; };
+		928D7121C9DCE11E8291BA40 /* IslandModuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandModuleView.swift; sourceTree = "<group>"; };
+		9444A6E1344694E0A7FF4C56 /* IslandLiveActivityView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandLiveActivityView.swift; sourceTree = "<group>"; };
+		95242F1B98F2A9FC86A92F2A /* FocusMeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusMeView.swift; sourceTree = "<group>"; };
+		9663AC2F5CA8906B268E3785 /* AuroraToggle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraToggle.swift; sourceTree = "<group>"; };
+		976F67F4A16188E6C9DE0B7B /* ChangelogCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangelogCard.swift; sourceTree = "<group>"; };
+		9A17230DD68EB62E562856C7 /* IslandCustomIconStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandCustomIconStore.swift; sourceTree = "<group>"; };
+		9AA8C4ABC51FB0044FD54446 /* FocusModuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusModuleView.swift; sourceTree = "<group>"; };
+		9B6643DE444D852F1F9F2654 /* FocusSidebarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusSidebarContent.swift; sourceTree = "<group>"; };
+		9C6532C08A4D252D1835FE3D /* PulseWorkoutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseWorkoutsView.swift; sourceTree = "<group>"; };
+		A078D712EDB91254FB4C65EB /* Aurora.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aurora.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A175387145DCF13A49FC1207 /* PulseMeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseMeView.swift; sourceTree = "<group>"; };
+		A727EA0F4341DCD71CCB56D0 /* AuroraButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraButtons.swift; sourceTree = "<group>"; };
+		AADC563D80995D808A6C7C77 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		AAF5530D40ADF7C5DD9002D2 /* AuroraApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraApp.swift; sourceTree = "<group>"; };
+		AC1C85829DA324B022F2DC16 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		B0AD33438E39047684B083FB /* AuroraActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraActivityAttributes.swift; sourceTree = "<group>"; };
+		B209336585C3D2EA0E2F6344 /* ModuleTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleTab.swift; sourceTree = "<group>"; };
+		B477ADB2C75DCD08911EF862 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
+		B71ABD1AEFDDE5C7EBB57485 /* ModuleRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleRouter.swift; sourceTree = "<group>"; };
+		BE04785AEBBC5FB6773F9834 /* ModuleFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleFactory.swift; sourceTree = "<group>"; };
+		BFA8CA859D12A05C6A87A5A6 /* DetailPayload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailPayload.swift; sourceTree = "<group>"; };
+		C0428AA0806C1099A801037D /* VaultLedgerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultLedgerView.swift; sourceTree = "<group>"; };
+		C2C898EBB04EE41C7BFFD22E /* SidebarHandleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarHandleView.swift; sourceTree = "<group>"; };
+		C637096CAE6AC52D247BB494 /* WidgetTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetTheme.swift; sourceTree = "<group>"; };
+		CA5CF56A0DCBD8355E4E5CC4 /* ProfileHeaderCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileHeaderCard.swift; sourceTree = "<group>"; };
+		D2440A1E569564A28A8BDEDE /* AuroraTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraTabBar.swift; sourceTree = "<group>"; };
+		D49FAAEA6DBB054300C4E3AB /* FocusDetailViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusDetailViews.swift; sourceTree = "<group>"; };
+		D62D95FD4E60C40F115ADFB3 /* StatTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatTile.swift; sourceTree = "<group>"; };
+		D8AFF3C6CFC2CE3F582E966B /* PulseModuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PulseModuleView.swift; sourceTree = "<group>"; };
+		E176E4D5D6F3AE00B34B9525 /* IslandMeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandMeView.swift; sourceTree = "<group>"; };
+		E2BE5697E09DF960E76A0416 /* IslandActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandActivityAttributes.swift; sourceTree = "<group>"; };
+		EAC53E88C2982B9976A05576 /* ModuleDataBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleDataBackup.swift; sourceTree = "<group>"; };
+		EC2C355D63B5790334F2C05B /* Helpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Helpers.swift; sourceTree = "<group>"; };
+		ECED3F29FC41671518126792 /* IslandEditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandEditorView.swift; sourceTree = "<group>"; };
+		EEEC11C5523FB82F2AA32C0F /* VaultSidebarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultSidebarContent.swift; sourceTree = "<group>"; };
+		F05A166D66795EEA594B0475 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		F72FB523425FDCAA22A92DEF /* IslandMockViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandMockViews.swift; sourceTree = "<group>"; };
+		FA40A0A2E63C2CC1A205904D /* IslandIconLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandIconLibraryView.swift; sourceTree = "<group>"; };
+		FE358876B00DFE5540C40AFA /* SidebarSettingSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarSettingSection.swift; sourceTree = "<group>"; };
+		FFA696143C19CE42C37AB3A5 /* ChineseCalendar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChineseCalendar.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		000AB1D6A3A873FB102548D0 /* Aurora */ = {
+			isa = PBXGroup;
+			children = (
+				AADC563D80995D808A6C7C77 /* Info.plist */,
+				069BF420952484C5D73D58D3 /* App */,
+				21D9E7A01505D298AD06972A /* Core */,
+				A1A5740097F46C17CA20B9B1 /* DesignSystem */,
+				4054E70766957AB4CC82C05D /* Features */,
+				D01A4F7ABEE1658062341164 /* Resources */,
+			);
+			path = Aurora;
+			sourceTree = "<group>";
+		};
+		069BF420952484C5D73D58D3 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				16810A456A43604C5849F0EB /* AppEnvironment.swift */,
+				AAF5530D40ADF7C5DD9002D2 /* AuroraApp.swift */,
+				826D717CE1904B3174CD66BC /* ModuleContainerView.swift */,
+				4E04B4DC9B408D76CEE5EF80 /* ModuleSwitchConfirmDialog.swift */,
+				8A43355E7C3B52BC84F37AA3 /* ModuleSwitchOverlay.swift */,
+				F05A166D66795EEA594B0475 /* RootView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		0775E0C3E61E97122E498D62 /* Vault */ = {
+			isa = PBXGroup;
+			children = (
+				899BF8B80F16DA79EB16ACD5 /* VaultAssetsView.swift */,
+				C0428AA0806C1099A801037D /* VaultLedgerView.swift */,
+				6411C2187EDB049E22AD0F13 /* VaultMeView.swift */,
+				6463FFAC99A10CB08C85206E /* VaultModuleView.swift */,
+				2DD19F4FEE9B5BCBA5119A31 /* VaultRuntime.swift */,
+				EEEC11C5523FB82F2AA32C0F /* VaultSidebarContent.swift */,
+			);
+			path = Vault;
+			sourceTree = "<group>";
+		};
+		1EBDFBA80FABB8EF8CB8DA06 /* Pulse */ = {
+			isa = PBXGroup;
+			children = (
+				4FB2137654DD9FADE142BC99 /* PulseDashboardView.swift */,
+				A175387145DCF13A49FC1207 /* PulseMeView.swift */,
+				D8AFF3C6CFC2CE3F582E966B /* PulseModuleView.swift */,
+				34E30B1E69A428E7387A231F /* PulseRuntime.swift */,
+				3165FAA3EB32F79C0D93E11E /* PulseSidebarContent.swift */,
+				9C6532C08A4D252D1835FE3D /* PulseWorkoutsView.swift */,
+			);
+			path = Pulse;
+			sourceTree = "<group>";
+		};
+		2165C43585F1DFBAF70FEDB1 /* Modules */ = {
+			isa = PBXGroup;
+			children = (
+				E3577560F36E22C688AB01A1 /* Focus */,
+				FDF609514CE9443EB070D938 /* Island */,
+				1EBDFBA80FABB8EF8CB8DA06 /* Pulse */,
+				0775E0C3E61E97122E498D62 /* Vault */,
+			);
+			path = Modules;
+			sourceTree = "<group>";
+		};
+		21D9E7A01505D298AD06972A /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				4F79DAAE1A1E8967B5618994 /* Lifecycle */,
+				E05EB9F2B69C7C8BDA05A7DD /* Models */,
+				76C2DB80CA00118FEB7ED225 /* Navigation */,
+				C06C6D34AF43B0E49C79451F /* Services */,
+				7C7CE51DA4D265E5B069662C /* Support */,
+				926FB132D0C6A12CBE1551D8 /* Theme */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		31569CCBEB9AECA229705CCF /* AuroraWidgets */ = {
+			isa = PBXGroup;
+			children = (
+				3F153C81EFA6F141ED27E9D4 /* AuroraLiveActivityView.swift */,
+				119B0570BDA7DF534257A45E /* AuroraWidgetsBundle.swift */,
+				491EADE29A71489FDA517BDF /* FocusWidget.swift */,
+				57F823E814B0A6A68B3B0598 /* Info.plist */,
+				9444A6E1344694E0A7FF4C56 /* IslandLiveActivityView.swift */,
+				56C13C9194E0F2B09ABBBDFC /* IslandWidget.swift */,
+				2EE888A29812A1F055731CC3 /* ModuleDailyWidgets.swift */,
+				0FD353C9936F6E53C0E3BC3A /* PulseWidget.swift */,
+				0C6F31DC38B66688DCE445FF /* VaultWidget.swift */,
+				C637096CAE6AC52D247BB494 /* WidgetTheme.swift */,
+			);
+			path = AuroraWidgets;
+			sourceTree = "<group>";
+		};
+		39B7A72F5BD1B10EB2157484 /* Sidebar */ = {
+			isa = PBXGroup;
+			children = (
+				6785ADE42A24A7091B5993CD /* SidebarComponents.swift */,
+				0A7B3CBCC57A27F0542817DF /* SidebarController.swift */,
+				C2C898EBB04EE41C7BFFD22E /* SidebarHandleView.swift */,
+				72D322900798AD596933353E /* SidebarOverlay.swift */,
+				19A430DB1B9A2B1AFC706BAA /* SidebarPanel.swift */,
+				7BA5A333E24CBE0F7379C447 /* SidebarSettingsSheet.swift */,
+			);
+			path = Sidebar;
+			sourceTree = "<group>";
+		};
+		4054E70766957AB4CC82C05D /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				99E0040C1C0C1E4E718E26AE /* Common */,
+				2165C43585F1DFBAF70FEDB1 /* Modules */,
+				39B7A72F5BD1B10EB2157484 /* Sidebar */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		4F79DAAE1A1E8967B5618994 /* Lifecycle */ = {
+			isa = PBXGroup;
+			children = (
+				8FF8252B6967AA24C9FB92D6 /* BaseModuleRuntime.swift */,
+				BE04785AEBBC5FB6773F9834 /* ModuleFactory.swift */,
+			);
+			path = Lifecycle;
+			sourceTree = "<group>";
+		};
+		76C2DB80CA00118FEB7ED225 /* Navigation */ = {
+			isa = PBXGroup;
+			children = (
+				B71ABD1AEFDDE5C7EBB57485 /* ModuleRouter.swift */,
+			);
+			path = Navigation;
+			sourceTree = "<group>";
+		};
+		7C7CE51DA4D265E5B069662C /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				EC2C355D63B5790334F2C05B /* Helpers.swift */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+		829622D1999AC5BF17B88CCF = {
+			isa = PBXGroup;
+			children = (
+				000AB1D6A3A873FB102548D0 /* Aurora */,
+				31569CCBEB9AECA229705CCF /* AuroraWidgets */,
+				D86D3A700541AAC9C45DA7C5 /* Shared */,
+				BB330B0362CF6776AF1A98BD /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		926FB132D0C6A12CBE1551D8 /* Theme */ = {
+			isa = PBXGroup;
+			children = (
+				3D8E970907353DEEACB8EA84 /* ModuleTheme.swift */,
+				01AF22FEEC83FF5A1B529A79 /* ThemeEnvironment.swift */,
+			);
+			path = Theme;
+			sourceTree = "<group>";
+		};
+		99E0040C1C0C1E4E718E26AE /* Common */ = {
+			isa = PBXGroup;
+			children = (
+				976F67F4A16188E6C9DE0B7B /* ChangelogCard.swift */,
+				D49FAAEA6DBB054300C4E3AB /* FocusDetailViews.swift */,
+				56755590149E414D9DFCE991 /* LaunchPreferenceSection.swift */,
+				5C1DF56CB482D66FD7A1C504 /* ModuleDetailView.swift */,
+				4B56C58054065CF9D15FC8F2 /* ModuleSwitcherSection.swift */,
+				CA5CF56A0DCBD8355E4E5CC4 /* ProfileHeaderCard.swift */,
+				192E1CB41FF99A6A3B0C0A44 /* PulseDetailViews.swift */,
+				FE358876B00DFE5540C40AFA /* SidebarSettingSection.swift */,
+				4F6E2939FF777B23872A4F2D /* VaultDetailViews.swift */,
+			);
+			path = Common;
+			sourceTree = "<group>";
+		};
+		A1A5740097F46C17CA20B9B1 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				A727EA0F4341DCD71CCB56D0 /* AuroraButtons.swift */,
+				4FD3E3A97E38B0ADC35075A0 /* AuroraCard.swift */,
+				6781F8F5B51D01DBCDB078D2 /* AuroraSlider.swift */,
+				D2440A1E569564A28A8BDEDE /* AuroraTabBar.swift */,
+				9663AC2F5CA8906B268E3785 /* AuroraToggle.swift */,
+				5F4145DDF1E6D12441EEE6EF /* BarChartView.swift */,
+				4EDAC33C7F7C8BBE49CDC6AF /* ModulePage.swift */,
+				2A68FDC39E45FFC0B3CFB976 /* ModuleTabHost.swift */,
+				2483BC9A5AA6E6EC67346335 /* PillSelector.swift */,
+				0726619012375EA1F52FD643 /* RingProgressView.swift */,
+				4F0337EDDDB1D335AE64D11D /* SectionHeader.swift */,
+				12F90D98ACEEB95BB55C5C21 /* SparklineView.swift */,
+				D62D95FD4E60C40F115ADFB3 /* StatTile.swift */,
+				19A802EC8B6F550378127782 /* ToastOverlay.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		BB330B0362CF6776AF1A98BD /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A078D712EDB91254FB4C65EB /* Aurora.app */,
+				3CD536539F251B391C82D31E /* AuroraWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		C06C6D34AF43B0E49C79451F /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				216EF47DB4727DF3A1724381 /* Haptics.swift */,
+				9A17230DD68EB62E562856C7 /* IslandCustomIconStore.swift */,
+				47C0E40AE2265A6397E94D10 /* IslandLiveActivityController.swift */,
+				0F5B3654428EC96B15B65D10 /* IslandMidnightRefresh.swift */,
+				B477ADB2C75DCD08911EF862 /* LiveActivityController.swift */,
+				EAC53E88C2982B9976A05576 /* ModuleDataBackup.swift */,
+				6F33A08C37077A29A50BD701 /* NotificationService.swift */,
+				AC1C85829DA324B022F2DC16 /* SettingsStore.swift */,
+				2EE6BA30D78F919F5404EB8C /* ToastCenter.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
+		D01A4F7ABEE1658062341164 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				370783E248D9D052F7D8B039 /* Assets.xcassets */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		D86D3A700541AAC9C45DA7C5 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B0AD33438E39047684B083FB /* AuroraActivityAttributes.swift */,
+				FFA696143C19CE42C37AB3A5 /* ChineseCalendar.swift */,
+				5AF8CBE5D2EF0451B95FE672 /* Color+Hex.swift */,
+				E2BE5697E09DF960E76A0416 /* IslandActivityAttributes.swift */,
+				4754F83FF02CC841DB15BA71 /* IslandAssets.xcassets */,
+				560213C9280A9E9AB659C12D /* IslandCustomIcons.swift */,
+				2BFFF8D10F89908B1678167F /* IslandModels.swift */,
+				1688FD06298DA7FDC279A8FB /* IslandViews.swift */,
+				9037AF2B3CE0D6C88CEDAAC3 /* ModuleID.swift */,
+				B209336585C3D2EA0E2F6344 /* ModuleTab.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		E05EB9F2B69C7C8BDA05A7DD /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				42FE463E7BC0B0AEC2128AC6 /* AppChangelog.swift */,
+				BFA8CA859D12A05C6A87A5A6 /* DetailPayload.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		E3577560F36E22C688AB01A1 /* Focus */ = {
+			isa = PBXGroup;
+			children = (
+				85BBFA6B217C983F983B39FC /* FocusHomeView.swift */,
+				95242F1B98F2A9FC86A92F2A /* FocusMeView.swift */,
+				9AA8C4ABC51FB0044FD54446 /* FocusModuleView.swift */,
+				411B194C0878FA97517CC357 /* FocusRuntime.swift */,
+				9B6643DE444D852F1F9F2654 /* FocusSidebarContent.swift */,
+				59F8BE0D37BAD24FAB43CEF1 /* FocusTaskRow.swift */,
+				41B2ACA12028D5F904E582BA /* FocusTasksView.swift */,
+			);
+			path = Focus;
+			sourceTree = "<group>";
+		};
+		FDF609514CE9443EB070D938 /* Island */ = {
+			isa = PBXGroup;
+			children = (
+				ECED3F29FC41671518126792 /* IslandEditorView.swift */,
+				FA40A0A2E63C2CC1A205904D /* IslandIconLibraryView.swift */,
+				E176E4D5D6F3AE00B34B9525 /* IslandMeView.swift */,
+				F72FB523425FDCAA22A92DEF /* IslandMockViews.swift */,
+				928D7121C9DCE11E8291BA40 /* IslandModuleView.swift */,
+				72957088CB1F0A22504080C5 /* IslandPreviewView.swift */,
+				581165A710BDB6A29FB8260D /* IslandRuntime.swift */,
+				202E63A4C0DF62ADD91790FF /* IslandSidebarContent.swift */,
+				3FFE0B4B7742E9906DA7AA50 /* IslandStudioView.swift */,
+			);
+			path = Island;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		42A5C0E29A2F7401AE1DAAA6 /* Aurora */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 111A2FF3D7DAB9D1609BBB2E /* Build configuration list for PBXNativeTarget "Aurora" */;
+			buildPhases = (
+				11EAC339E4E4F6AC6B9348CE /* Sources */,
+				241DE0C963712677DAD39C8A /* Resources */,
+				531B6170A7CFCFC9AA165267 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				88D975F430D98BD5F5CD57E1 /* PBXTargetDependency */,
+			);
+			name = Aurora;
+			packageProductDependencies = (
+			);
+			productName = Aurora;
+			productReference = A078D712EDB91254FB4C65EB /* Aurora.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D96C476148C6407E6FDCCA54 /* AuroraWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 2064B946224799375A91CF49 /* Build configuration list for PBXNativeTarget "AuroraWidgets" */;
+			buildPhases = (
+				8ABC6DEC81E3E52B58A35663 /* Sources */,
+				982E9024F033395A42743C0F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = AuroraWidgets;
+			packageProductDependencies = (
+			);
+			productName = AuroraWidgets;
+			productReference = 3CD536539F251B391C82D31E /* AuroraWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F5D86FCEB22D9DBE7ED24A12 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					42A5C0E29A2F7401AE1DAAA6 = {
+						ProvisioningStyle = Automatic;
+					};
+					D96C476148C6407E6FDCCA54 = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 4502CB802A610543D6772484 /* Build configuration list for PBXProject "Aurora" */;
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				"zh-Hans",
+			);
+			mainGroup = 829622D1999AC5BF17B88CCF;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = BB330B0362CF6776AF1A98BD /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				42A5C0E29A2F7401AE1DAAA6 /* Aurora */,
+				D96C476148C6407E6FDCCA54 /* AuroraWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		241DE0C963712677DAD39C8A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6DDCE8CFBA01668D921C8EDD /* Assets.xcassets in Resources */,
+				087DACDDA27D336C2A6F103E /* IslandAssets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		982E9024F033395A42743C0F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				23A39970569B6D7E7266D28F /* IslandAssets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		11EAC339E4E4F6AC6B9348CE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7449250381F0F5BF568555AD /* AppChangelog.swift in Sources */,
+				17D588E3226877E5527D54DE /* AppEnvironment.swift in Sources */,
+				E0385B5788615D1FDABE924A /* AuroraActivityAttributes.swift in Sources */,
+				183E4980AC2722B5DB717AE6 /* AuroraApp.swift in Sources */,
+				338E7B6A924E75EBEC5B086A /* AuroraButtons.swift in Sources */,
+				9189BE7198F9B74C49CCF178 /* AuroraCard.swift in Sources */,
+				F5B7CBAAFFF49FF484E0C0C0 /* AuroraSlider.swift in Sources */,
+				4614F032F3501A45DBB0FD6C /* AuroraTabBar.swift in Sources */,
+				213046C9ECBCA9C5D3D21299 /* AuroraToggle.swift in Sources */,
+				DDB207ABE28FED200532FF43 /* BarChartView.swift in Sources */,
+				49E1AAFB8AD3B8336DDF66DE /* BaseModuleRuntime.swift in Sources */,
+				38DC6A5065B9A99BBA1472F0 /* ChangelogCard.swift in Sources */,
+				BE5B79218AABF1D24C3FE60E /* ChineseCalendar.swift in Sources */,
+				CB1E8F7108A6802595E3D944 /* Color+Hex.swift in Sources */,
+				77AF700F49C4C73579883195 /* DetailPayload.swift in Sources */,
+				BBCBBF7EE0778B8F86017B01 /* FocusDetailViews.swift in Sources */,
+				FFA84374B12778E054B37D4E /* FocusHomeView.swift in Sources */,
+				0B38FF0B755D53313AA8C300 /* FocusMeView.swift in Sources */,
+				596598A6B41B17A540BEDE0D /* FocusModuleView.swift in Sources */,
+				CC86E1D2C21EABBF84E898C6 /* FocusRuntime.swift in Sources */,
+				888E2904C9CB0DF060FED727 /* FocusSidebarContent.swift in Sources */,
+				BB90298558854E7969A2092D /* FocusTaskRow.swift in Sources */,
+				5C4EFA55E821DF5CA967FB90 /* FocusTasksView.swift in Sources */,
+				449AA834ACDE8E2BDEEFCA5F /* Haptics.swift in Sources */,
+				A2E00D873450D4E26B77005E /* Helpers.swift in Sources */,
+				0EA1A49B2AF2FAAB2ED89D8F /* IslandActivityAttributes.swift in Sources */,
+				81CFD96AD85DC05289B137C1 /* IslandCustomIconStore.swift in Sources */,
+				04AE760C7BCE9F30AC9243CC /* IslandCustomIcons.swift in Sources */,
+				DA4D3A2D5FDCDEE52E2F9799 /* IslandEditorView.swift in Sources */,
+				E58DE6B15DB70B33CB354F8E /* IslandIconLibraryView.swift in Sources */,
+				6F45F94C57179B297FD61082 /* IslandLiveActivityController.swift in Sources */,
+				48E2C2332C23C3ABA31CEB68 /* IslandMeView.swift in Sources */,
+				5FCF4534D30D4A87FB7F63AC /* IslandMidnightRefresh.swift in Sources */,
+				ACC1C517022B3E751A054FFB /* IslandMockViews.swift in Sources */,
+				ACA5684EDF4CA8AEA80F0858 /* IslandModels.swift in Sources */,
+				D07F7733843B4E186FD0F4AA /* IslandModuleView.swift in Sources */,
+				615238CC4601405F327C976D /* IslandPreviewView.swift in Sources */,
+				C7618FE5659DBC427DCFD144 /* IslandRuntime.swift in Sources */,
+				1EE43ED24C4427BBF3A7DA5C /* IslandSidebarContent.swift in Sources */,
+				AF412052E5EAAA3F45E4A666 /* IslandStudioView.swift in Sources */,
+				20822D8AAB9E179A8CAFB27A /* IslandViews.swift in Sources */,
+				AFAC5BE430AA00D5200CDABA /* LaunchPreferenceSection.swift in Sources */,
+				B56D36FE063C9359E174E713 /* LiveActivityController.swift in Sources */,
+				D3DC931C28A5795332ECCE78 /* ModuleContainerView.swift in Sources */,
+				3A214A14BC9FF5467A6C47A2 /* ModuleDataBackup.swift in Sources */,
+				B85EE88FF36C7AB1C0BE3819 /* ModuleDetailView.swift in Sources */,
+				5EF1A873C9AA7442F8CB84E2 /* ModuleFactory.swift in Sources */,
+				3CD589DB24176DAE50D89E2E /* ModuleID.swift in Sources */,
+				F2591C568E8AA04660285CC6 /* ModulePage.swift in Sources */,
+				DA44C73CF6A158B5D7D9F689 /* ModuleRouter.swift in Sources */,
+				0B60A3737052FA9493430380 /* ModuleSwitchConfirmDialog.swift in Sources */,
+				3DDD3571A807E656C8F5F0B8 /* ModuleSwitchOverlay.swift in Sources */,
+				58FCA26176CAB7E07C7C8FCA /* ModuleSwitcherSection.swift in Sources */,
+				6BCEFE63DC95E527BC261BAA /* ModuleTab.swift in Sources */,
+				ED97B4A29260636441BACFFF /* ModuleTabHost.swift in Sources */,
+				8F4A4FA1C1E72912F25F72D3 /* ModuleTheme.swift in Sources */,
+				8C558AAB43E63B9F1C615BE3 /* NotificationService.swift in Sources */,
+				785D58FF21146F309C5204E3 /* PillSelector.swift in Sources */,
+				0DB855883AA400D354C6D81C /* ProfileHeaderCard.swift in Sources */,
+				856610CA826839DEF12DB5F4 /* PulseDashboardView.swift in Sources */,
+				3A4C2B06775D09578EC0D6F9 /* PulseDetailViews.swift in Sources */,
+				59ADA4912DB33544546DD073 /* PulseMeView.swift in Sources */,
+				2E34137F8A70EC1AF9B23570 /* PulseModuleView.swift in Sources */,
+				BF2A4798BB4250EE753B2AB9 /* PulseRuntime.swift in Sources */,
+				97ECA983104DAF55196220BA /* PulseSidebarContent.swift in Sources */,
+				6C1CFF7BF1D64024C14BED1C /* PulseWorkoutsView.swift in Sources */,
+				366745A993478EBACB709522 /* RingProgressView.swift in Sources */,
+				099197DDDC8FD3B99EC8F4F5 /* RootView.swift in Sources */,
+				4853F903A01800EEA14873F3 /* SectionHeader.swift in Sources */,
+				7E9B72DD8311C9BE2117D39E /* SettingsStore.swift in Sources */,
+				452A3E9C812C89CF3E55414F /* SidebarComponents.swift in Sources */,
+				7930E4E22C1B3F9B91EBF27A /* SidebarController.swift in Sources */,
+				8B0F1E8C187EC778F01AD640 /* SidebarHandleView.swift in Sources */,
+				567A5BE295ADC1949F13429C /* SidebarOverlay.swift in Sources */,
+				E5E0A374BB5D2B7BA511D158 /* SidebarPanel.swift in Sources */,
+				BEFDC21D2115B3181021790A /* SidebarSettingSection.swift in Sources */,
+				728E7536563A8F25DB7C9239 /* SidebarSettingsSheet.swift in Sources */,
+				B107119C539D6062D6D8CA52 /* SparklineView.swift in Sources */,
+				BAFBFA12E47AAD308780EFC6 /* StatTile.swift in Sources */,
+				4ABBD51889EC3245530F9134 /* ThemeEnvironment.swift in Sources */,
+				BB0D896F11B4353998E1566D /* ToastCenter.swift in Sources */,
+				774C36C98BCD03E59F3E90EC /* ToastOverlay.swift in Sources */,
+				E52D65E0E994AAC6C4A26E9A /* VaultAssetsView.swift in Sources */,
+				9FE3665FBE24A0970F65580A /* VaultDetailViews.swift in Sources */,
+				AB472C6B34A98D23F6964C21 /* VaultLedgerView.swift in Sources */,
+				37E6471F33B82B110ACA2DB9 /* VaultMeView.swift in Sources */,
+				D33785A5D74C5F9DBF1ED4B6 /* VaultModuleView.swift in Sources */,
+				92DA9E48B0717BEC408123B4 /* VaultRuntime.swift in Sources */,
+				944B79AB538619492012FFCC /* VaultSidebarContent.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		8ABC6DEC81E3E52B58A35663 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BE99284DBA5AD5F0A128D63A /* AuroraActivityAttributes.swift in Sources */,
+				24E75D713C9DD2A0F9CBB04F /* AuroraLiveActivityView.swift in Sources */,
+				7F0D3660C4ED708572290B0C /* AuroraWidgetsBundle.swift in Sources */,
+				BE4925CBB946459FF0810FF8 /* ChineseCalendar.swift in Sources */,
+				3976A866C61B457D992BD14B /* Color+Hex.swift in Sources */,
+				DD105EF935310B7B65DE9FCA /* FocusWidget.swift in Sources */,
+				D5D24B866A422DF6C929A0F6 /* IslandActivityAttributes.swift in Sources */,
+				4BC59166E57F3606855CE9B2 /* IslandCustomIcons.swift in Sources */,
+				B0C316CCBBF77F77A07691D3 /* IslandLiveActivityView.swift in Sources */,
+				71CE55C0A0C4FB1C2F0AF8FC /* IslandModels.swift in Sources */,
+				092352011A1B213EA56E682A /* IslandViews.swift in Sources */,
+				948FA7504ED4E541DD85848F /* IslandWidget.swift in Sources */,
+				D2CF41121E0463CC44A6DE85 /* ModuleDailyWidgets.swift in Sources */,
+				B48C2C7BBA7B8D84A30EEC84 /* ModuleID.swift in Sources */,
+				33E5AF201AFE0C64E18E3544 /* ModuleTab.swift in Sources */,
+				051BCFAEC1852A05B514E93D /* PulseWidget.swift in Sources */,
+				088AE9CE7F8CB625E3F10AE6 /* VaultWidget.swift in Sources */,
+				BB07098ED028442ADE323A70 /* WidgetTheme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		88D975F430D98BD5F5CD57E1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D96C476148C6407E6FDCCA54 /* AuroraWidgets */;
+			targetProxy = 536A375D96432F5AE96E0948 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		0C1E5F4AFD65F1B0AFE1D062 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Aurora/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cbb0924.aurora;
+				PRODUCT_NAME = Aurora;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		2967E9A58039FB84E2761D2F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		33DDB0444D16B491378E71CF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = minimal;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		8FF52FFA16A31294D79F3CA4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = AuroraWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cbb0924.aurora.widgets;
+				PRODUCT_NAME = AuroraWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		DFB13FE38B46E973567AB156 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = Aurora/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cbb0924.aurora;
+				PRODUCT_NAME = Aurora;
+				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = NO;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		FB6C3B457C7FFF7FFE901993 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				INFOPLIST_FILE = AuroraWidgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.cbb0924.aurora.widgets;
+				PRODUCT_NAME = AuroraWidgets;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		111A2FF3D7DAB9D1609BBB2E /* Build configuration list for PBXNativeTarget "Aurora" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				DFB13FE38B46E973567AB156 /* Debug */,
+				0C1E5F4AFD65F1B0AFE1D062 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2064B946224799375A91CF49 /* Build configuration list for PBXNativeTarget "AuroraWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8FF52FFA16A31294D79F3CA4 /* Debug */,
+				FB6C3B457C7FFF7FFE901993 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		4502CB802A610543D6772484 /* Build configuration list for PBXProject "Aurora" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				33DDB0444D16B491378E71CF /* Debug */,
+				2967E9A58039FB84E2761D2F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F5D86FCEB22D9DBE7ED24A12 /* Project object */;
+}
