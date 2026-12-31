@@ -9,7 +9,7 @@
 ## 项目信息
 - 仓库：git@github.com:cbb0924/ios-app.git（main）
 - App 显示名：小笼包；工程/Scheme：Aurora；三模块 Focus/Pulse/Vault；iOS 17+、Swift 5、XcodeGen 由 project.yml 生成工程。
-- CI：.github/workflows/ios-build.yml（push main 自动触发，macos-15，产物 Aurora-unsigned.ipa 上传 Artifact + GitHub Release）。
+- CI：.github/workflows/ios-build.yml（push main 自动触发，macos-15-intel，产物 Aurora-unsigned.ipa 上传 Artifact + GitHub Release）。注意 macos-15 是 arm64 运行器，2026-12-31 连续两次排队 15 分钟拿不到机器失败，改用 macos-15-intel。
 - 本机 Windows 无 Swift 工具链，本地只能做语法检查；真正编译验证依赖 GitHub Actions。
 - 本机未安装 gh CLI；可用 GitHub 公开 REST API（curl）查询 Actions 运行状态并从 Release 下载 IPA（Release 资产无需鉴权）。
 - `.workbuddy/` 目录需要纳入版本库（2026-12-31 用户要求，已从 .gitignore 移除）。
