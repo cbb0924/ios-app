@@ -18,3 +18,6 @@ Payload/
 # 由 XcodeGen 生成的 Info.plist
 Aurora/Info.plist
 AuroraWidgets/Info.plist
+
+# 本地临时抓取文件
+.workbuddy/tmp/
