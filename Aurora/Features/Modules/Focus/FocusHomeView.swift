@@ -7,6 +7,7 @@ struct FocusHomeView: View {
     @ObservedObject var runtime: FocusRuntime
 
     @State private var editingTask: FocusTask?
+    @State private var showGoalEditor = false
 
     private var greeting: String {
         let hour = Calendar.current.component(.hour, from: Date())
@@ -33,6 +34,10 @@ struct FocusHomeView: View {
         }
         .sheet(item: $editingTask) { task in
             FocusTaskEditorSheet(runtime: runtime, task: task)
+        }
+        .sheet(isPresented: $showGoalEditor) {
+            DailyGoalSheet(runtime: runtime)
+                .environment(\.auroraTheme, theme)
         }
     }
 
@@ -65,12 +70,22 @@ struct FocusHomeView: View {
                     .frame(width: 212, height: 212)
                     VStack(spacing: 6) {
                         Text(runtime.remainingText)
-                            .font(.system(size: 44, weight: .bold, design: .rounded))
+                            .font(.system(size: runtime.remainingText.count > 5 ? 36 : 44, weight: .bold, design: .rounded))
                             .foregroundStyle(theme.textPrimary)
                             .monospacedDigit()
-                        Text(runtime.phase == .focus ? "保持专注" : "放松一下")
-                            .font(theme.font(.caption, weight: .medium))
-                            .foregroundStyle(theme.textSecondary)
+                        if let task = runtime.activeTask, runtime.phase == .focus {
+                            Text("正在计时：\(task.title)")
+                                .font(theme.font(.caption, weight: .semibold))
+                                .foregroundStyle(theme.accent)
+                                .lineLimit(1)
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 3)
+                                .background(theme.accent.opacity(0.12), in: Capsule())
+                        } else {
+                            Text(runtime.phase == .focus ? "保持专注" : "放松一下")
+                                .font(theme.font(.caption, weight: .medium))
+                                .foregroundStyle(theme.textSecondary)
+                        }
                     }
                 }
                 .padding(.vertical, 2)
@@ -125,10 +140,22 @@ struct FocusHomeView: View {
                         .font(theme.font(.subheadline, weight: .semibold))
                         .foregroundStyle(theme.textPrimary)
                     Spacer()
-                    Text("\(runtime.focusMinutesToday) / 180 分钟")
+                    Text("\(runtime.focusMinutesToday) / \(runtime.dailyGoalMinutes) 分钟")
                         .font(.system(size: 13, weight: .semibold, design: .rounded))
                         .foregroundStyle(theme.accent)
                         .monospacedDigit()
+                    Button {
+                        Haptics.selection()
+                        showGoalEditor = true
+                    } label: {
+                        Image(systemName: "square.and.pencil")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(theme.accent)
+                            .frame(width: 28, height: 28)
+                            .background(theme.accent.opacity(0.12), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("修改每日目标")
                 }
                 ProgressBar(
                     value: runtime.todayGoalProgress,
@@ -147,7 +174,7 @@ struct FocusHomeView: View {
         if runtime.todayGoalProgress >= 1 {
             return "今日目标已达成，保持这个节奏"
         }
-        return "再专注 \(max(0, 180 - runtime.focusMinutesToday)) 分钟即可达成今日目标"
+        return "再专注 \(max(0, runtime.dailyGoalMinutes - runtime.focusMinutesToday)) 分钟即可达成今日目标（点右上角可自定义目标分钟数）"
     }
 
     // MARK: - 今日任务预览
@@ -175,7 +202,8 @@ struct FocusHomeView: View {
                                 onDelete: { runtime.deleteTask(task) },
                                 onEdit: { editingTask = task },
                                 onTogglePin: { runtime.toggleTaskPin(task) },
-                                onOpen: { router.push(.focusTask(task)) }
+                                onOpen: { router.push(.focusTask(task)) },
+                                onStart: { runtime.startTask(task) }
                             )
                             if task.id != runtime.pendingTasks.prefix(3).last?.id {
                                 Divider().overlay(theme.cardBorder)
@@ -213,5 +241,70 @@ struct FocusHomeView: View {
                 .buttonStyle(AuroraSecondaryButtonStyle(theme: theme))
             }
         }
+    }
+}
+
+/// 每日目标设置弹层：自由设置每天想专注多少小时 / 分钟
+struct DailyGoalSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.auroraTheme) private var theme
+    @ObservedObject var runtime: FocusRuntime
+
+    @State private var hours: Int
+    @State private var minutes: Int
+
+    init(runtime: FocusRuntime) {
+        self.runtime = runtime
+        let parts = FocusTimeFormat.components(seconds: max(1, runtime.dailyGoalMinutes) * 60)
+        _hours = State(initialValue: parts.hours)
+        _minutes = State(initialValue: parts.minutes)
+    }
+
+    private var totalMinutes: Int {
+        max(1, hours * 60 + minutes)
+    }
+
+    var body: some View {
+        NavigationStack {
+            ZStack {
+                ModuleBackground(theme: theme)
+                VStack(spacing: 16) {
+                    Text("每日目标：\(totalMinutes) 分钟")
+                        .font(.system(size: 17, weight: .semibold, design: .rounded))
+                        .foregroundStyle(theme.accent)
+                        .monospacedDigit()
+                    HStack(spacing: 0) {
+                        TimeComponentPicker(
+                            hours: $hours,
+                            minutes: $minutes,
+                            seconds: .constant(0),
+                            maxHours: 24,
+                            showsSeconds: false
+                        )
+                    }
+                    .frame(height: 170)
+                    Button {
+                        Haptics.selection()
+                        runtime.dailyGoalMinutes = totalMinutes
+                        dismiss()
+                    } label: {
+                        Label("保存目标", systemImage: "checkmark.circle.fill")
+                    }
+                    .buttonStyle(AuroraPrimaryButtonStyle(theme: theme))
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+            }
+            .navigationTitle("每日专注目标")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("取消") { dismiss() }
+                }
+            }
+            .tint(theme.accent)
+        }
+        .presentationDetents([.height(360)])
+        .presentationDragIndicator(.visible)
     }
 }

@@ -30,17 +30,17 @@ struct FocusSidebarContent: View {
                 symbol: "timer",
                 title: "专注时长",
                 value: $runtime.focusDurationMinutes,
-                range: 15...60,
-                step: 5,
-                valueText: "\(Int(runtime.focusDurationMinutes)) 分钟"
+                range: 1...180,
+                step: 1,
+                valueText: "\(Int(runtime.focusDurationMinutes.rounded())) 分钟"
             )
             SidebarSliderRow(
                 symbol: "cup.and.saucer.fill",
                 title: "休息时长",
                 value: $runtime.restDurationMinutes,
-                range: 5...15,
+                range: 1...60,
                 step: 1,
-                valueText: "\(Int(runtime.restDurationMinutes)) 分钟"
+                valueText: "\(Int(runtime.restDurationMinutes.rounded())) 分钟"
             )
             SidebarToggleRow(
                 symbol: "arrow.triangle.2.circlepath",

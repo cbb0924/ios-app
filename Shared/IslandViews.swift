@@ -286,8 +286,10 @@ struct IslandCompactTrailing: View {
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(spec.palette.accentColor)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.65)
                     .monospacedDigit()
+                    // iOS 27 竖屏灵动岛紧凑态宽度弹性伸缩：必须固定为内容自然宽度，
+                    // 否则文本会吃满可用宽度，把灵动岛撑成一条很长的黑条
+                    .fixedSize(horizontal: true, vertical: false)
             }
         }
     }

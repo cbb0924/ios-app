@@ -2,29 +2,123 @@ import Combine
 import SwiftUI
 import UIKit
 
+/// 专注时长格式化工具（任务预计用时、倒计时数字）
+enum FocusTimeFormat {
+
+    /// 拆分为时 / 分 / 秒
+    static func components(seconds: Int) -> (hours: Int, minutes: Int, seconds: Int) {
+        let total = max(0, seconds)
+        return (total / 3600, (total % 3600) / 60, total % 60)
+    }
+
+    /// 时长文案：例如「1 小时 5 分钟 30 秒」「25 分钟」「45 秒」
+    static func duration(seconds: Int) -> String {
+        let parts = components(seconds: seconds)
+        var pieces: [String] = []
+        if parts.hours > 0 { pieces.append("\(parts.hours) 小时") }
+        if parts.minutes > 0 { pieces.append("\(parts.minutes) 分钟") }
+        if parts.seconds > 0 || pieces.isEmpty { pieces.append("\(parts.seconds) 秒") }
+        return pieces.joined(separator: " ")
+    }
+
+    /// 计时器数字：满 1 小时显示 H:MM:SS，否则显示 MM:SS
+    static func clock(seconds: Int) -> String {
+        let parts = components(seconds: seconds)
+        if parts.hours > 0 {
+            return String(format: "%d:%02d:%02d", parts.hours, parts.minutes, parts.seconds)
+        }
+        return String(format: "%02d:%02d", parts.minutes, parts.seconds)
+    }
+}
+
 /// 专注任务模型（完全由用户自己定义）
 struct FocusTask: Identifiable, Hashable, Codable {
     let id: UUID
     var title: String
     var tag: String
-    var estimateMinutes: Int
+    /// 预计用时（秒）：由用户自定义时 / 分 / 秒，不再固定 5 分钟起步
+    var estimateSeconds: Int
     var isDone: Bool
     var isPinned: Bool
+
+    /// 兼容旧字段：预计分钟数（向上取整）
+    var estimateMinutes: Int {
+        max(1, Int(ceil(Double(estimateSeconds) / 60.0)))
+    }
+
+    /// 预计用时展示文案
+    var estimateText: String {
+        FocusTimeFormat.duration(seconds: estimateSeconds)
+    }
 
     init(
         id: UUID = UUID(),
         title: String,
         tag: String,
-        estimateMinutes: Int = 25,
+        estimateSeconds: Int = 25 * 60,
         isDone: Bool = false,
         isPinned: Bool = false
     ) {
         self.id = id
         self.title = title
         self.tag = tag
-        self.estimateMinutes = estimateMinutes
+        self.estimateSeconds = max(1, estimateSeconds)
         self.isDone = isDone
         self.isPinned = isPinned
+    }
+
+    /// 兼容按分钟创建（例如旧调用方传入 25 分钟）
+    init(
+        id: UUID = UUID(),
+        title: String,
+        tag: String,
+        estimateMinutes: Int,
+        isDone: Bool = false,
+        isPinned: Bool = false
+    ) {
+        self.init(
+            id: id,
+            title: title,
+            tag: tag,
+            estimateSeconds: max(1, estimateMinutes * 60),
+            isDone: isDone,
+            isPinned: isPinned
+        )
+    }
+
+    // MARK: - 兼容旧备份
+
+    private enum CodingKeys: String, CodingKey {
+        case id, title, tag, estimateSeconds, estimateMinutes, isDone, isPinned
+    }
+
+    /// 自定义解码：新数据读 `estimateSeconds`，旧备份只有 `estimateMinutes` 时自动换算成秒
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        tag = try container.decodeIfPresent(String.self, forKey: .tag) ?? "随手记"
+        if let seconds = try container.decodeIfPresent(Int.self, forKey: .estimateSeconds) {
+            estimateSeconds = max(1, seconds)
+        } else if let minutes = try container.decodeIfPresent(Int.self, forKey: .estimateMinutes) {
+            estimateSeconds = max(1, minutes * 60)
+        } else {
+            estimateSeconds = 25 * 60
+        }
+        isDone = try container.decodeIfPresent(Bool.self, forKey: .isDone) ?? false
+        isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
+    }
+
+    /// 编码时同时写入秒与分钟，旧版本读取备份也不受影响
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(title, forKey: .title)
+        try container.encode(tag, forKey: .tag)
+        try container.encode(estimateSeconds, forKey: .estimateSeconds)
+        try container.encode(estimateMinutes, forKey: .estimateMinutes)
+        try container.encode(isDone, forKey: .isDone)
+        try container.encode(isPinned, forKey: .isPinned)
     }
 }
 
@@ -83,17 +177,17 @@ final class FocusRuntime: BaseModuleRuntime {
         didSet { persist() }
     }
 
-    /// 专注时长（分钟），范围 15...60
+    /// 专注时长（分钟），范围 1...180，用户可自由调整
     @Published var focusDurationMinutes: Double = 25 {
         didSet {
-            if !isTimerRunning && phase == .focus {
+            if !isTimerRunning && phase == .focus && activeTaskID == nil {
                 secondsRemaining = totalSeconds
             }
             persist()
         }
     }
 
-    /// 休息时长（分钟），范围 5...15
+    /// 休息时长（分钟），范围 1...60，用户可自由调整
     @Published var restDurationMinutes: Double = 5 {
         didSet {
             if !isTimerRunning && phase == .rest {
@@ -102,6 +196,25 @@ final class FocusRuntime: BaseModuleRuntime {
             persist()
         }
     }
+
+    /// 每日专注目标（分钟），默认 180 分钟，可在首页「今日目标」中自己设置
+    @Published var dailyGoalMinutes: Int = 180 {
+        didSet {
+            guard !isRestoring else { return }
+            let clamped = min(1440, max(1, dailyGoalMinutes))
+            if clamped != dailyGoalMinutes {
+                dailyGoalMinutes = clamped
+                return
+            }
+            defaults.set(clamped, forKey: Self.dailyGoalKey)
+        }
+    }
+
+    /// 当前正在计时的任务 ID（为用户指定的某个任务单独计时）
+    @Published var activeTaskID: UUID? = nil
+
+    /// 任务计时这一轮的总时长（秒）；nil 表示未指定任务，使用全局专注时长
+    @Published var activeTaskTotalSeconds: Int? = nil
 
     @Published var autoStartRest: Bool = true {
         didSet { persist() }
@@ -173,6 +286,9 @@ final class FocusRuntime: BaseModuleRuntime {
         static let dailyMinute = "aurora.focus.dailyReminder.minute"
     }
 
+    /// 每日目标设置的存储键（偏好设置，不写进模块备份）
+    private static let dailyGoalKey = "aurora.focus.dailyGoalMinutes"
+
     /// 本轮计时的截止时间：剩余时长完全由它推算，App 从后台恢复时会自动对齐
     private var timerEndDate: Date?
     /// 尚未累计进每日统计的专注秒数（满 60 秒记 1 分钟）
@@ -187,11 +303,15 @@ final class FocusRuntime: BaseModuleRuntime {
             self.tasks = stored.tasks
             self.completedSessions = max(0, stored.completedSessions)
             self.dailyFocus = stored.dailyFocus
-            self.focusDurationMinutes = clamp(stored.focusDurationMinutes, lower: 15, upper: 60)
-            self.restDurationMinutes = clamp(stored.restDurationMinutes, lower: 5, upper: 15)
+            self.focusDurationMinutes = clamp(stored.focusDurationMinutes, lower: 1, upper: 180)
+            self.restDurationMinutes = clamp(stored.restDurationMinutes, lower: 1, upper: 60)
             self.autoStartRest = stored.autoStartRest
             self.liveActivityEnabled = stored.liveActivityEnabled
-            self.secondsRemaining = Int(clamp(stored.focusDurationMinutes, lower: 15, upper: 60) * 60)
+            self.secondsRemaining = Int(clamp(stored.focusDurationMinutes, lower: 1, upper: 180) * 60)
+        }
+        // 恢复每日目标（默认 180 分钟）
+        if let goal = defaults.object(forKey: Self.dailyGoalKey) as? Int {
+            self.dailyGoalMinutes = min(1440, max(1, goal))
         }
         // 恢复提醒设置（未设置过时：计时结束通知默认开启、每日提醒默认关闭、时间默认 12:00）
         if defaults.object(forKey: ReminderKeys.notifyPhaseEnd) != nil {
@@ -210,7 +330,13 @@ final class FocusRuntime: BaseModuleRuntime {
     // MARK: - 计算属性
 
     var totalSeconds: Int {
-        Int((phase == .focus ? focusDurationMinutes : restDurationMinutes) * 60)
+        if phase == .focus {
+            if let activeTaskTotalSeconds {
+                return max(1, activeTaskTotalSeconds)
+            }
+            return max(1, Int((focusDurationMinutes * 60).rounded()))
+        }
+        return max(1, Int((restDurationMinutes * 60).rounded()))
     }
 
     var progress: Double {
@@ -219,8 +345,13 @@ final class FocusRuntime: BaseModuleRuntime {
     }
 
     var remainingText: String {
-        let seconds = max(0, secondsRemaining)
-        return String(format: "%02d:%02d", seconds / 60, seconds % 60)
+        FocusTimeFormat.clock(seconds: secondsRemaining)
+    }
+
+    /// 当前正在计时的任务（任务已删除或已标记完成时返回 nil）
+    var activeTask: FocusTask? {
+        guard let activeTaskID else { return nil }
+        return tasks.first { $0.id == activeTaskID && !$0.isDone }
     }
 
     /// 今日已专注分钟数
@@ -259,7 +390,7 @@ final class FocusRuntime: BaseModuleRuntime {
     }
 
     var todayGoalProgress: Double {
-        min(1, Double(focusMinutesToday) / 180.0)
+        min(1, Double(focusMinutesToday) / Double(max(1, dailyGoalMinutes)))
     }
 
     /// 根据真实数据生成的专注洞察
@@ -270,14 +401,14 @@ final class FocusRuntime: BaseModuleRuntime {
         if focusMinutesToday == 0 {
             return "今天还没有开始专注，选一个任务开始第一个番茄吧。"
         }
-        let remaining = max(0, 180 - focusMinutesToday)
+        let remaining = max(0, dailyGoalMinutes - focusMinutesToday)
         if remaining == 0 {
             return "今日已专注 \(focusMinutesToday) 分钟，目标达成，保持这个节奏。"
         }
         if pendingTasks.isEmpty {
             return "今日已专注 \(focusMinutesToday) 分钟，再专注 \(remaining) 分钟即可达成今日目标。"
         }
-        return "今日已专注 \(focusMinutesToday) 分钟，距 180 分钟目标还差 \(remaining) 分钟；还有 \(pendingTasks.count) 项待完成任务。"
+        return "今日已专注 \(focusMinutesToday) 分钟，距 \(dailyGoalMinutes) 分钟目标还差 \(remaining) 分钟；还有 \(pendingTasks.count) 项待完成任务。"
     }
 
     private func sorted(_ list: [FocusTask]) -> [FocusTask] {
@@ -363,6 +494,8 @@ final class FocusRuntime: BaseModuleRuntime {
         NotificationService.cancelPhaseEnd()
         if phase == .focus {
             completedSessions += 1
+            // 为某个任务计时的这一轮结束：自动把该任务标记为已完成
+            finishActiveTask()
             Haptics.notify(.success)
             if autoStartRest {
                 phase = .rest
@@ -482,10 +615,12 @@ final class FocusRuntime: BaseModuleRuntime {
         tasks = payload.tasks
         completedSessions = max(0, payload.completedSessions)
         dailyFocus = payload.dailyFocus
-        focusDurationMinutes = clamp(payload.focusDurationMinutes, lower: 15, upper: 60)
-        restDurationMinutes = clamp(payload.restDurationMinutes, lower: 5, upper: 15)
+        focusDurationMinutes = clamp(payload.focusDurationMinutes, lower: 1, upper: 180)
+        restDurationMinutes = clamp(payload.restDurationMinutes, lower: 1, upper: 60)
         autoStartRest = payload.autoStartRest
         liveActivityEnabled = payload.liveActivityEnabled
+        activeTaskID = nil
+        activeTaskTotalSeconds = nil
         isRestoring = false
         if !isTimerRunning {
             secondsRemaining = totalSeconds
@@ -522,6 +657,8 @@ final class FocusRuntime: BaseModuleRuntime {
 
     /// 跳过当前阶段
     func skipPhase() {
+        activeTaskID = nil
+        activeTaskTotalSeconds = nil
         phase = phase == .focus ? .rest : .focus
         isTimerRunning = false
         timerEndDate = nil
@@ -536,10 +673,25 @@ final class FocusRuntime: BaseModuleRuntime {
     private func startLiveActivity() {
         // 倒计时起止时间交给系统托管：App 挂起后灵动岛 / 锁屏仍会继续走字
         let start = timerEndDate.map { $0.addingTimeInterval(-TimeInterval(totalSeconds)) }
+        let taskTitle = activeTask?.title ?? ""
+        let title: String
+        let subtitle: String
+        if phase == .focus {
+            if taskTitle.isEmpty {
+                title = "专注进行中"
+                subtitle = "保持心流，远离干扰"
+            } else {
+                title = taskTitle
+                subtitle = "专注计时中 · 结束自动完成该任务"
+            }
+        } else {
+            title = "休息一下"
+            subtitle = "放松片刻，准备下一轮"
+        }
         liveActivity.start(
             module: .focus,
-            title: phase == .focus ? "专注进行中" : "休息一下",
-            subtitle: phase == .focus ? "保持心流，远离干扰" : "放松片刻，准备下一轮",
+            title: title,
+            subtitle: subtitle,
             valueText: remainingText,
             unit: "剩余",
             progress: progress,
@@ -551,28 +703,84 @@ final class FocusRuntime: BaseModuleRuntime {
 
     // MARK: - 任务清单
 
-    func addTask(title: String, tag: String, estimateMinutes: Int) {
+    func addTask(title: String, tag: String, estimateSeconds: Int) {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         let finalTag = tag.trimmingCharacters(in: .whitespacesAndNewlines)
         let task = FocusTask(
             title: trimmed,
             tag: finalTag.isEmpty ? "随手记" : finalTag,
-            estimateMinutes: max(5, estimateMinutes)
+            estimateSeconds: max(1, estimateSeconds)
         )
         tasks.insert(task, at: 0)
         Haptics.impact(.light)
     }
 
+    func addTask(title: String, tag: String, estimateMinutes: Int) {
+        addTask(title: title, tag: tag, estimateSeconds: max(1, estimateMinutes) * 60)
+    }
+
+    /// 为指定任务开始专注计时：
+    /// 计时时长取该任务自定义的时 / 分 / 秒，结束后自动把该任务标记为已完成。
+    func startTask(_ task: FocusTask) {
+        guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
+        if tasks[index].isDone {
+            tasks[index].isDone = false
+        }
+        let duration = max(1, tasks[index].estimateSeconds)
+        // 先结束可能存在的旧活动与旧提醒，再重新开始
+        liveActivity.end()
+        NotificationService.cancelPhaseEnd()
+        phase = .focus
+        activeTaskID = task.id
+        activeTaskTotalSeconds = duration
+        secondsRemaining = duration
+        isTimerRunning = true
+        beginCountdown()
+        Haptics.impact(.light)
+        if liveActivityEnabled {
+            startLiveActivity()
+        }
+    }
+
+    /// 结束当前任务计时：把任务标记为已完成并清除任务关联
+    private func finishActiveTask() {
+        if let id = activeTaskID, let index = tasks.firstIndex(where: { $0.id == id }) {
+            tasks[index].isDone = true
+        }
+        activeTaskID = nil
+        activeTaskTotalSeconds = nil
+    }
+
+    /// 清除任务关联；`stopTimer` 为 true 时同时停止正在进行的专注计时
+    private func clearActiveTask(stopTimer: Bool) {
+        activeTaskID = nil
+        activeTaskTotalSeconds = nil
+        guard stopTimer, phase == .focus else { return }
+        isTimerRunning = false
+        timerEndDate = nil
+        NotificationService.cancelPhaseEnd()
+        secondsRemaining = totalSeconds
+        liveActivity.end()
+    }
+
     func updateTask(_ task: FocusTask) {
         guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
         tasks[index] = task
+        // 正在计时的任务被编辑，实时活动上的标题同步更新
+        if activeTaskID == task.id, isTimerRunning, liveActivityEnabled {
+            startLiveActivity()
+        }
         Haptics.impact(.light)
     }
 
     func toggleTask(_ task: FocusTask) {
         guard let index = tasks.firstIndex(where: { $0.id == task.id }) else { return }
         tasks[index].isDone.toggle()
+        // 手动勾选正在计时的任务为已完成：结束该任务的计时
+        if tasks[index].isDone, activeTaskID == task.id {
+            clearActiveTask(stopTimer: true)
+        }
         Haptics.selection()
     }
 
@@ -584,6 +792,9 @@ final class FocusRuntime: BaseModuleRuntime {
 
     func deleteTask(_ task: FocusTask) {
         tasks.removeAll { $0.id == task.id }
+        if activeTaskID == task.id {
+            clearActiveTask(stopTimer: true)
+        }
         Haptics.impact(.soft)
     }
 

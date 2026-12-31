@@ -64,7 +64,8 @@ struct AuroraLiveActivityWidget: Widget {
                 AuroraCountdownText(
                     state: context.state,
                     size: 13,
-                    color: accentColor(for: context.attributes)
+                    color: accentColor(for: context.attributes),
+                    compact: true
                 )
             } minimal: {
                 Image(systemName: context.state.symbol)
@@ -144,29 +145,74 @@ struct AuroraLockScreenView: View {
 /// 倒计时文本：如果活动状态里带有有效的起止时间，就用系统托管的计时文本渲染
 /// （`Text(timerInterval:countsDown:)`，由系统逐秒更新，App 挂起后依然继续走）；
 /// 否则回退为静态的 `valueText`（例如心率 "72"、已用时 "03:21"）。
+///
+/// 注意：iOS 27 起竖屏灵动岛紧凑态宽度会随内容弹性伸缩，而 `Text(timerInterval:)`
+/// 会"吃满"系统给出的可用宽度，直接把灵动岛撑成一条很长的黑条。因此紧凑态下改用
+/// 「隐藏的等宽参考文本 + 覆盖其上的计时文本」：参考文本决定真实宽度，计时文本恰好盖住它，
+/// 灵动岛就能保持默认的胶囊长度，同时秒数仍然由系统逐秒跳动。
 struct AuroraCountdownText: View {
     let state: AuroraActivityAttributes.ContentState
     let size: CGFloat
     let color: Color
+    /// 是否用于灵动岛紧凑态（需要收缩到内容自身宽度）
+    var compact: Bool = false
+
+    private var font: Font { .system(size: size, weight: .bold, design: .rounded) }
 
     var body: some View {
         Group {
             if let start = state.countdownStart, let end = state.countdownEnd, end > start {
-                Text(timerInterval: start...end, countsDown: true)
-                    .font(.system(size: size, weight: .bold, design: .rounded))
+                if compact {
+                    compactTimer(start: start, end: end)
+                } else {
+                    timerText(start: start, end: end)
+                }
+            } else if compact {
+                Text(state.valueText)
+                    .font(font)
                     .foregroundStyle(color)
                     .monospacedDigit()
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+                    .fixedSize(horizontal: true, vertical: false)
             } else {
                 Text(state.valueText)
-                    .font(.system(size: size, weight: .bold, design: .rounded))
+                    .font(font)
                     .foregroundStyle(color)
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.75)
             }
         }
+    }
+
+    /// 系统托管的倒计时文本（普通尺寸，交给系统布局）
+    private func timerText(start: Date, end: Date) -> some View {
+        Text(timerInterval: start...end, countsDown: true)
+            .font(font)
+            .foregroundStyle(color)
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
+    }
+
+    /// 紧凑态计时文本：用隐藏参考文本撑出准确宽度，计时文本作为 overlay 盖在上面
+    private func compactTimer(start: Date, end: Date) -> some View {
+        // 与运行时格式保持一致：1 小时内显示 MM:SS，超过 1 小时显示 H:MM:SS
+        let reference = (end.timeIntervalSince(start) >= 3600) ? "0:00:00" : "00:00"
+        return Text(reference)
+            .font(font)
+            .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .hidden()
+            .overlay(
+                Text(timerInterval: start...end, countsDown: true)
+                    .font(font)
+                    .foregroundStyle(color)
+                    .monospacedDigit()
+                    .lineLimit(1)
+            )
+            .clipped()
     }
 }
 

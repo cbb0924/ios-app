@@ -9,9 +9,11 @@ struct FocusTaskRow: View {
     var onEdit: (() -> Void)? = nil
     var onTogglePin: (() -> Void)? = nil
     var onOpen: (() -> Void)? = nil
+    /// 开始为这个任务计时
+    var onStart: (() -> Void)? = nil
 
     private var hasMenuActions: Bool {
-        onEdit != nil || onTogglePin != nil || onDelete != nil
+        onEdit != nil || onTogglePin != nil || onDelete != nil || onStart != nil
     }
 
     var body: some View {
@@ -28,6 +30,11 @@ struct FocusTaskRow: View {
 
     @ViewBuilder
     private var menuContent: some View {
+        if let onStart, !task.isDone {
+            Button(action: onStart) {
+                Label("开始计时", systemImage: "play.circle")
+            }
+        }
         if let onEdit {
             Button(action: onEdit) {
                 Label("编辑", systemImage: "square.and.pencil")
@@ -69,13 +76,25 @@ struct FocusTaskRow: View {
                 }
                 HStack(spacing: 6) {
                     TagBadge(text: task.tag, tint: theme.accent)
-                    Text("预计 \(task.estimateMinutes) 分钟")
+                    Text("预计 \(task.estimateText)")
                         .font(theme.font(.caption2))
                         .foregroundStyle(theme.textTertiary)
+                        .lineLimit(1)
                 }
             }
 
             Spacer(minLength: 6)
+
+            if let onStart, !task.isDone {
+                Button(action: onStart) {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(theme.accent)
+                        .frame(width: 30, height: 30)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("为「\(task.title)」开始计时")
+            }
 
             if let onOpen {
                 Button(action: onOpen) {

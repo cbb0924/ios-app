@@ -82,7 +82,11 @@ enum IslandCustomIconStore {
     /// - Returns: 完整尺寸数据与缩略图数据；失败时返回 nil
     static func save(slot: String, image: UIImage) -> (full: Data, thumbnail: Data?)? {
         guard let full = resizedPNG(image, maxPixel: 192) else { return nil }
-        let thumbnail = resizedPNG(image, maxPixel: 32)
+        // 缩略图用于随实时活动状态（系统上限 4KB）下发给小组件扩展，需要控制体积
+        var thumbnail = resizedPNG(image, maxPixel: 32)
+        if let data = thumbnail, data.count > 1100 {
+            thumbnail = compressedIconData(data, maxBytes: 1100) ?? data
+        }
         do {
             try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
             try full.write(to: fileURL(slot: slot, live: false), options: .atomic)
@@ -101,6 +105,51 @@ enum IslandCustomIconStore {
     static func remove(slot: String) {
         try? FileManager.default.removeItem(at: fileURL(slot: slot, live: false))
         try? FileManager.default.removeItem(at: fileURL(slot: slot, live: true))
+    }
+
+    /// 把图标数据压缩到不超过 `maxBytes` 字节。
+    ///
+    /// 实时活动状态会以 JSON（Data 走 base64）传给小组件扩展，连同组件配置一起受系统 4KB 限制。
+    /// 这里优先缩小 PNG 尺寸（保留透明通道），仍超限时再退回 JPEG 压缩（背景为黑色，
+    /// 正好贴合灵动岛的黑色背景）。压缩失败返回 nil。
+    static func compressedIconData(_ data: Data, maxBytes: Int) -> Data? {
+        if data.count <= maxBytes { return data }
+        guard let image = UIImage(data: data) else { return nil }
+        // 1) 逐级缩小尺寸，仍使用带透明通道的 PNG
+        for pixel in [32, 28, 24, 20, 16] {
+            if let png = resizedPNG(image, maxPixel: CGFloat(pixel)), png.count <= maxBytes {
+                return png
+            }
+        }
+        // 2) 仍超限时使用 JPEG（体积小得多）
+        for pixel in [32, 24, 16] {
+            for quality in [0.7, 0.5, 0.3] {
+                if let jpeg = resizedJPEG(image, maxPixel: CGFloat(pixel), quality: quality), jpeg.count <= maxBytes {
+                    return jpeg
+                }
+            }
+        }
+        return nil
+    }
+
+    /// 等比缩放到最长边不超过 `maxPixel` 像素，并编码为 JPEG（不保留透明通道，透明区域为黑色）
+    static func resizedJPEG(_ image: UIImage, maxPixel: CGFloat, quality: CGFloat) -> Data? {
+        let pixelWidth = image.size.width * image.scale
+        let pixelHeight = image.size.height * image.scale
+        guard pixelWidth > 0, pixelHeight > 0 else { return nil }
+        let ratio = min(1, maxPixel / max(pixelWidth, pixelHeight))
+        let targetSize = CGSize(
+            width: max(1, (pixelWidth * ratio).rounded()),
+            height: max(1, (pixelHeight * ratio).rounded())
+        )
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+        let resized = renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: targetSize))
+        }
+        return resized.jpegData(compressionQuality: quality)
     }
 
     // MARK: - 图片处理

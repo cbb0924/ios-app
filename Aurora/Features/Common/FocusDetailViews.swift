@@ -91,18 +91,27 @@ struct FocusTaskDetail: View {
                         HStack(spacing: 12) {
                             StatTile(
                                 title: "预计用时",
-                                value: "\(task.estimateMinutes)",
-                                unit: "分钟",
+                                value: FocusTimeFormat.clock(seconds: task.estimateSeconds),
+                                unit: "",
                                 symbol: "clock.fill",
                                 tint: theme.accent
                             )
                             StatTile(
                                 title: "建议番茄",
-                                value: "\(max(1, Int(ceil(Double(task.estimateMinutes) / 25.0))))",
+                                value: "\(max(1, Int(ceil(Double(task.estimateSeconds) / 1500.0))))",
                                 unit: "个",
                                 symbol: "timer",
                                 tint: theme.warning
                             )
+                        }
+                        if !task.isDone {
+                            Button {
+                                runtime.startTask(task)
+                                Haptics.notify(.success)
+                            } label: {
+                                Label("为这个任务开始计时", systemImage: "play.fill")
+                            }
+                            .buttonStyle(AuroraPrimaryButtonStyle(theme: theme))
                         }
                         Button {
                             runtime.toggleTask(task)
@@ -112,7 +121,7 @@ struct FocusTaskDetail: View {
                                 systemImage: task.isDone ? "arrow.uturn.backward.circle.fill" : "checkmark.circle.fill"
                             )
                         }
-                        .buttonStyle(AuroraPrimaryButtonStyle(theme: theme))
+                        .buttonStyle(AuroraSecondaryButtonStyle(theme: theme))
                     }
                 }
 
@@ -120,7 +129,7 @@ struct FocusTaskDetail: View {
                     VStack(alignment: .leading, spacing: 12) {
                         SectionHeader(title: "执行建议")
                         suggestionRow(index: 1, text: "先用 5 分钟拆解任务，明确最小可交付成果")
-                        suggestionRow(index: 2, text: "开启一个 \(min(task.estimateMinutes, 25)) 分钟的专注计时")
+                        suggestionRow(index: 2, text: "开启一个 \(task.estimateText) 的专注计时")
                         suggestionRow(index: 3, text: "完成后回到任务列表打勾，并记录实际用时")
                     }
                 }

@@ -15,9 +15,9 @@ final class IslandLiveActivityController: ObservableObject {
     /// 系统当前的实时活动
     private var activity: Activity<IslandActivityAttributes>?
 
-    /// ActivityKit 要求实时活动的静态属性与动态状态合计不超过 4KB，
-    /// 这里预留安全余量，超出时逐步裁剪自定义图标。
-    private static let stateByteBudget = 3200
+    /// ActivityKit 要求实时活动的动态状态不超过 4KB（Data 以 base64 写入 JSON），
+    /// 这里预留安全余量，超出时逐级压缩图标而不是直接丢掉图标。
+    private static let stateByteBudget = 3500
 
     /// 系统是否允许发起实时活动（用户可在系统设置中关闭）
     var isSupported: Bool {
@@ -96,7 +96,10 @@ final class IslandLiveActivityController: ObservableObject {
 
     // MARK: - 状态组装
 
-    /// 组装随活动下发的状态；自定义图标只带当前组件用到的槽位，并在超出体积预算时逐级降级
+    /// 组装随活动下发的状态；自定义图标只带当前组件用到的槽位。
+    ///
+    /// 若整份状态超出体积预算，会依次尝试：原图 → 仅主图标 → 按档位压缩图标（缩小尺寸 / JPEG），
+    /// 确保上传的图标能显示在灵动岛上，只有实在放不下时才回退为内置符号。
     private static func makeState(
         spec: IslandComponent,
         date: Date,
@@ -118,18 +121,33 @@ final class IslandLiveActivityController: ObservableObject {
         }
         guard !payload.isEmpty else { return state }
 
-        // 依次尝试：全部图标 → 仅主图标 → 不带自定义图标（回退系统符号），确保不超过 4KB 上限
+        // 候选图标集合：全部 → 仅主图标（双图标组件时第二图标可省略）
         var candidates: [[String: Data]] = [payload]
         if payload.count > 1, let leading = customIcons[spec.leadingIcon] {
             candidates.append([spec.leadingIcon: leading])
         }
-        candidates.append([:])
 
-        for candidate in candidates {
-            var probe = state
-            probe.customIcons = candidate.isEmpty ? nil : candidate
-            if let encoded = try? JSONEncoder().encode(probe), encoded.count <= Self.stateByteBudget {
-                return probe
+        // 压缩档位：0 表示不压缩，其余为单张图标允许的最大字节数
+        for limit in [0, 1400, 1100, 850, 650, 450, 300, 180] {
+            for candidate in candidates {
+                var icons: [String: Data] = [:]
+                var usable = true
+                for (slot, data) in candidate {
+                    if limit == 0 {
+                        icons[slot] = data
+                    } else if let shrunk = IslandCustomIconStore.compressedIconData(data, maxBytes: limit) {
+                        icons[slot] = shrunk
+                    } else {
+                        usable = false
+                        break
+                    }
+                }
+                guard usable, !icons.isEmpty else { continue }
+                var probe = state
+                probe.customIcons = icons
+                if let encoded = try? JSONEncoder().encode(probe), encoded.count <= Self.stateByteBudget {
+                    return probe
+                }
             }
         }
         return state

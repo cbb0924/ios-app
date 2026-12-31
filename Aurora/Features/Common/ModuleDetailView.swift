@@ -46,6 +46,8 @@ struct ModuleDetailView: View {
             AboutModuleDetail()
         case .islandIconLibrary:
             IslandIconLibraryHost()
+        case .changelog:
+            ChangelogDetail()
         }
     }
 }

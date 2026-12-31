@@ -11,6 +11,8 @@ enum DetailTemplate: String, Hashable {
     case aboutModule
     /// 灵动岛图标栏位管理页
     case islandIconLibrary
+    /// 更新记录页
+    case changelog
 }
 
 /// 导航路由值（直接作为 NavigationStack 的 path 元素）
@@ -104,6 +106,16 @@ extension DetailPayload {
             title: "关于 \(module.displayName)",
             subtitle: "\(module.englishName) · \(module.tagline)",
             template: .aboutModule
+        )
+    }
+
+    /// 更新记录页（各模块「我的 → 更新记录」进入）
+    static func changelog() -> DetailPayload {
+        DetailPayload(
+            id: "changelog",
+            title: "更新记录",
+            subtitle: "小笼包的每一次更新改动都会记录在这里，点击条目可展开或收起详细说明。",
+            template: .changelog
         )
     }
 
