@@ -12,6 +12,8 @@ enum IslandWidgetKindOption: String, AppEnum {
     case countdown
     case clock
     case text
+    case network
+    case memory
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "内容类型"
     static var caseDisplayRepresentations: [IslandWidgetKindOption: DisplayRepresentation] = [
@@ -20,7 +22,9 @@ enum IslandWidgetKindOption: String, AppEnum {
         .calendar: DisplayRepresentation(title: "农历日历"),
         .countdown: DisplayRepresentation(title: "倒计时"),
         .clock: DisplayRepresentation(title: "时钟"),
-        .text: DisplayRepresentation(title: "文字签名")
+        .text: DisplayRepresentation(title: "文字签名"),
+        .network: DisplayRepresentation(title: "网速"),
+        .memory: DisplayRepresentation(title: "内存")
     ]
 }
 
@@ -145,6 +149,8 @@ struct IslandWidgetIntent: WidgetConfigurationIntent {
 struct IslandWidgetEntry: TimelineEntry {
     let date: Date
     let spec: IslandComponent
+    /// 网速 / 内存读数（生成时间线时现场采样）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 }
 
 /// 桌面卡片时间线提供者
@@ -159,12 +165,33 @@ struct IslandWidgetProvider: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: IslandWidgetIntent, in context: Context) async -> Timeline<IslandWidgetEntry> {
-        let now = Date()
         let spec = Self.makeSpec(from: configuration)
-        // 时钟 / 倒计时更频繁刷新，其余内容 15 分钟刷新一次即可
-        let refreshMinutes = (spec.kind == .clock || spec.kind == .countdown) ? 1 : 15
+
+        // 网速 / 内存：在生成时间线时现场采样一次（桌面小组件受系统刷新预算限制，无法高频更新）
+        var metrics = IslandSystemMetrics()
+        if spec.kind.usesSystemMetrics {
+            var sampler = IslandMetricsSampler()
+            _ = sampler.sample(at: Date())
+            if spec.kind == .network {
+                // 网速需要两次采样的差值，间隔 0.5 秒取第二次读数
+                try? await Task.sleep(nanoseconds: 500_000_000)
+            }
+            metrics = sampler.sample(at: Date())
+        }
+
+        // 时钟 / 倒计时 / 网速每分钟刷新一次；内存 5 分钟；其余内容 15 分钟即可
+        let refreshMinutes: Int
+        switch spec.kind {
+        case .clock, .countdown, .network:
+            refreshMinutes = 1
+        case .memory:
+            refreshMinutes = 5
+        default:
+            refreshMinutes = 15
+        }
+        let now = Date()
         let refresh = Calendar.current.date(byAdding: .minute, value: refreshMinutes, to: now) ?? now.addingTimeInterval(60)
-        return Timeline(entries: [IslandWidgetEntry(date: now, spec: spec)], policy: .after(refresh))
+        return Timeline(entries: [IslandWidgetEntry(date: now, spec: spec, metrics: metrics)], policy: .after(refresh))
     }
 
     /// 把配置项转换成组件模型
@@ -211,7 +238,7 @@ struct IslandWidgetProvider: AppIntentTimelineProvider {
         case .icons: return "小笼包"
         case .text: return "心想事成"
         case .countdown: return "距离目标"
-        case .date, .calendar, .clock: return ""
+        case .date, .calendar, .clock, .network, .memory: return ""
         }
     }
 }
@@ -224,7 +251,7 @@ struct IslandWidgetEntryView: View {
     let entry: IslandWidgetEntry
 
     var body: some View {
-        IslandCardView(spec: entry.spec, date: entry.date, compact: family == .systemSmall)
+        IslandCardView(spec: entry.spec, date: entry.date, compact: family == .systemSmall, metrics: entry.metrics)
             .containerBackground(for: .widget) {
                 Color(hex: entry.spec.palette.topHex)
             }
@@ -243,7 +270,7 @@ struct IslandCardWidget: Widget {
             IslandWidgetEntryView(entry: entry)
         }
         .configurationDisplayName("灵动岛卡片")
-        .description("自定义内容、图标、日期格式与配色的桌面卡片，支持日期、农历日历、倒计时、时钟、双图标与文字签名。")
+        .description("自定义内容、图标、日期格式与配色的桌面卡片，支持日期、农历日历、倒计时、时钟、双图标、文字签名、网速与内存。")
         .supportedFamilies([.systemSmall, .systemMedium])
         .contentMarginsDisabled()
     }

@@ -4,12 +4,14 @@ import SwiftUI
 struct IslandMockPill: View {
     let spec: IslandComponent
     let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
         HStack(spacing: 8) {
             IslandCompactLeading(spec: spec)
             Spacer(minLength: 0)
-            IslandCompactTrailing(spec: spec, date: date)
+            IslandCompactTrailing(spec: spec, date: date, metrics: metrics)
         }
         .padding(.horizontal, 13)
         .frame(width: 166, height: 42)
@@ -23,15 +25,17 @@ struct IslandMockPill: View {
 struct IslandMockExpanded: View {
     let spec: IslandComponent
     let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .center, spacing: 8) {
-                IslandExpandedLeading(spec: spec, date: date)
+                IslandExpandedLeading(spec: spec, date: date, metrics: metrics)
                 Spacer(minLength: 6)
-                IslandExpandedTrailing(spec: spec, date: date)
+                IslandExpandedTrailing(spec: spec, date: date, metrics: metrics)
             }
-            IslandExpandedBottom(spec: spec, date: date)
+            IslandExpandedBottom(spec: spec, date: date, metrics: metrics)
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)

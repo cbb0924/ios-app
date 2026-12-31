@@ -53,15 +53,19 @@ struct IslandModuleView: View {
             }
         }
         .environment(\.auroraTheme, theme)
+        // 注入全部已上传的自定义图标，供本模块全部界面（预览 / 工坊 / 编辑器）显示
+        .environment(\.islandCustomIcons, runtime.customIcons)
         .tint(theme.accent)
         .sheet(item: $editorMode) { mode in
             switch mode {
             case .create:
-                IslandEditorView(component: nil, onSave: { runtime.add($0) })
+                IslandEditorView(runtime: runtime, component: nil, onSave: { runtime.add($0) })
                     .environment(\.auroraTheme, theme)
+                    .environment(\.islandCustomIcons, runtime.customIcons)
             case .edit(let component):
-                IslandEditorView(component: component, onSave: { runtime.update($0) })
+                IslandEditorView(runtime: runtime, component: component, onSave: { runtime.update($0) })
                     .environment(\.auroraTheme, theme)
+                    .environment(\.islandCustomIcons, runtime.customIcons)
             }
         }
     }

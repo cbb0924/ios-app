@@ -3,6 +3,7 @@ import SwiftUI
 /// 灵动岛模块 · 预览页签：可用组件、场景切换（灵动岛 / 锁屏 / 桌面）、一键生效。
 struct IslandPreviewView: View {
     @EnvironmentObject private var env: AppEnvironment
+    @EnvironmentObject private var router: ModuleRouter
     @Environment(\.auroraTheme) private var theme
     @ObservedObject var runtime: IslandRuntime
 
@@ -91,9 +92,17 @@ struct IslandPreviewView: View {
     private var previewCanvas: some View {
         AuroraCard(padding: 16) {
             if let component = previewComponent {
-                TimelineView(.periodic(from: .now, by: 1)) { context in
+                // 只有预览页签可见时才运行 1 秒时间线，切走后静态渲染，避免隐藏页签持续耗电与拖慢滚动
+                if router.selectedTab == .islandPreview {
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        VStack(spacing: 14) {
+                            sceneView(component: component, date: context.date)
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                } else {
                     VStack(spacing: 14) {
-                        sceneView(component: component, date: context.date)
+                        sceneView(component: component, date: runtime.minuteNow)
                     }
                     .frame(maxWidth: .infinity)
                 }
@@ -122,8 +131,8 @@ struct IslandPreviewView: View {
     /// 场景一：灵动岛胶囊与展开态
     private func islandScene(component: IslandComponent, date: Date) -> some View {
         VStack(spacing: 12) {
-            IslandMockPill(spec: component, date: date)
-            IslandMockExpanded(spec: component, date: date)
+            IslandMockPill(spec: component, date: date, metrics: runtime.metrics)
+            IslandMockExpanded(spec: component, date: date, metrics: runtime.metrics)
             Text("上方为紧凑胶囊，下方为展开态；在真机上长按灵动岛即可展开")
                 .font(theme.font(.caption2))
                 .foregroundStyle(theme.textTertiary)
@@ -152,7 +161,7 @@ struct IslandPreviewView: View {
             Text(dateText(date))
                 .font(.system(size: 12, weight: .medium))
                 .foregroundStyle(.white.opacity(0.72))
-            IslandCardView(spec: component, date: date)
+            IslandCardView(spec: component, date: date, metrics: runtime.metrics)
                 .frame(height: 124)
                 .padding(.top, 12)
             Text("锁屏上会显示同一套组件卡片")
@@ -184,7 +193,7 @@ struct IslandPreviewView: View {
                 }
             }
             HStack(alignment: .top, spacing: 12) {
-                IslandCardView(spec: component, date: date, compact: true)
+                IslandCardView(spec: component, date: date, compact: true, metrics: runtime.metrics)
                     .frame(width: 148, height: 148)
                 VStack(spacing: 10) {
                     ForEach(0..<3) { _ in

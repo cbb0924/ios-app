@@ -1,0 +1,96 @@
+import UIKit
+
+/// 用户上传的自定义图标存储。
+///
+/// 图标保存在主 App 沙盒的 `Documents/IslandIcons/` 目录：
+/// - `<槽位>.png`：最长边 192 像素，用于 App 内预览、工坊与编辑器；
+/// - `<槽位>_live.png`：最长边 32 像素缩略图，由实时活动状态携带给小组件扩展
+///   （扩展进程无法访问主 App 文档目录，也不使用 App Group）。
+enum IslandCustomIconStore {
+
+    /// 图标目录名
+    private static let folderName = "IslandIcons"
+    /// 实时活动缩略图文件名后缀
+    private static let liveSuffix = "_live"
+
+    /// 图标存放目录（不存在时会在写入前自动创建）
+    private static var directoryURL: URL {
+        let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+        return base.appendingPathComponent(folderName, isDirectory: true)
+    }
+
+    /// 某个槽位对应的文件地址
+    private static func fileURL(slot: String, live: Bool) -> URL {
+        directoryURL.appendingPathComponent(slot + (live ? liveSuffix : "") + ".png")
+    }
+
+    // MARK: - 读取
+
+    /// 读取全部已上传图标：完整尺寸与实时活动缩略图
+    static func loadAll() -> (full: [String: Data], thumbnails: [String: Data]) {
+        var full: [String: Data] = [:]
+        var thumbnails: [String: Data] = [:]
+        let urls = (try? FileManager.default.contentsOfDirectory(at: directoryURL, includingPropertiesForKeys: nil)) ?? []
+        for url in urls where url.pathExtension.lowercased() == "png" {
+            let name = url.deletingPathExtension().lastPathComponent
+            guard let data = try? Data(contentsOf: url) else { continue }
+            if name.hasSuffix(liveSuffix) {
+                let slot = String(name.dropLast(liveSuffix.count))
+                thumbnails[slot] = data
+            } else {
+                full[name] = data
+            }
+        }
+        return (full, thumbnails)
+    }
+
+    // MARK: - 写入与删除
+
+    /// 保存用户选择的图片到指定槽位，同时生成实时活动缩略图
+    /// - Returns: 完整尺寸数据与缩略图数据；失败时返回 nil
+    static func save(slot: String, image: UIImage) -> (full: Data, thumbnail: Data?)? {
+        guard let full = resizedPNG(image, maxPixel: 192) else { return nil }
+        let thumbnail = resizedPNG(image, maxPixel: 32)
+        do {
+            try FileManager.default.createDirectory(at: directoryURL, withIntermediateDirectories: true)
+            try full.write(to: fileURL(slot: slot, live: false), options: .atomic)
+            if let thumbnail {
+                try thumbnail.write(to: fileURL(slot: slot, live: true), options: .atomic)
+            } else {
+                try? FileManager.default.removeItem(at: fileURL(slot: slot, live: true))
+            }
+            return (full, thumbnail)
+        } catch {
+            return nil
+        }
+    }
+
+    /// 删除某个槽位上传的图标，恢复为内置符号 / 资源目录图片
+    static func remove(slot: String) {
+        try? FileManager.default.removeItem(at: fileURL(slot: slot, live: false))
+        try? FileManager.default.removeItem(at: fileURL(slot: slot, live: true))
+    }
+
+    // MARK: - 图片处理
+
+    /// 把图片等比缩放到最长边不超过 `maxPixel` 像素，并编码为保留透明通道的 PNG
+    static func resizedPNG(_ image: UIImage, maxPixel: CGFloat) -> Data? {
+        let pixelWidth = image.size.width * image.scale
+        let pixelHeight = image.size.height * image.scale
+        guard pixelWidth > 0, pixelHeight > 0 else { return nil }
+        let ratio = min(1, maxPixel / max(pixelWidth, pixelHeight))
+        let targetSize = CGSize(
+            width: max(1, (pixelWidth * ratio).rounded()),
+            height: max(1, (pixelHeight * ratio).rounded())
+        )
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        format.opaque = false
+        let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+        let resized = renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: targetSize))
+        }
+        return resized.pngData()
+    }
+}

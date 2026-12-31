@@ -14,6 +14,12 @@ struct IslandActivityAttributes: ActivityAttributes {
         var spec: IslandComponent
         /// 最近一次更新时间（扩展按该时刻计算日期 / 农历文案）
         var updatedAt: Date
+        /// 网速 / 内存等系统读数（可选以兼容旧版本遗留的活动状态）
+        var metrics: IslandSystemMetrics? = nil
+        /// 用户上传的自定义图标缩略图（槽位名 → 小尺寸 PNG 数据）；
+        /// 扩展进程无法读取主 App 的文档目录，因此通过活动状态携带，
+        /// 整体状态需控制在 ActivityKit 的 4KB 限制内（由 `IslandLiveActivityController` 负责裁剪）。
+        var customIcons: [String: Data]? = nil
     }
 
     /// 会话名称（组件名）

@@ -33,6 +33,7 @@ struct VaultMeView: View {
                 exportData: { try runtime.makeBackupData() },
                 importData: { try runtime.restoreBackup($0) }
             )
+            ChangelogCard()
             aboutCard
         }
     }

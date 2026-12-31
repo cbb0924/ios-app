@@ -4,17 +4,25 @@ import UIKit
 // MARK: - 图标视图
 
 /// 组件图标视图：
-/// 优先加载 `Shared/IslandAssets.xcassets` 中与 `iconID` 同名的图片（用户自行添加图片即可生效），
-/// 图片不存在时自动回退到 `IslandIconCatalog` 中的 SF Symbol，保证任何情况下都有图标可显示。
+/// 优先使用环境中的自定义（用户上传）图标 → 其次加载 `Shared/IslandAssets.xcassets` 中与 `iconID` 同名的图片
+/// → 都没有时自动回退到 `IslandIconCatalog` 中的 SF Symbol，保证任何情况下都有图标可显示。
 struct IslandIconView: View {
     let iconID: String
     var size: CGFloat
     var tint: Color
 
+    @Environment(\.islandCustomIcons) private var customIcons
+
     var body: some View {
         Group {
             if iconID.isEmpty {
                 EmptyView()
+            } else if let data = customIcons[iconID], let image = IslandCustomIconCache.image(id: iconID, data: data) {
+                Image(uiImage: image)
+                    .resizable()
+                    .interpolation(.high)
+                    .aspectRatio(contentMode: .fit)
+                    .frame(width: size, height: size)
             } else if UIImage(named: iconID) != nil {
                 Image(iconID)
                     .resizable()
@@ -23,7 +31,7 @@ struct IslandIconView: View {
                     .frame(width: size, height: size)
             } else {
                 Image(systemName: IslandIconCatalog.symbol(for: iconID))
-                    .font(.system(size: size * 0.86, weight: .semibold))
+                    .font(.system(size: size * 0.78, weight: .semibold))
                     .foregroundStyle(tint)
                     .frame(width: size, height: size)
             }
@@ -39,12 +47,14 @@ struct IslandCardView: View {
     let spec: IslandComponent
     let date: Date
     var compact: Bool = false
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     private var palette: IslandPalette { spec.palette }
     private var cornerRadius: CGFloat { compact ? 22 : 28 }
 
     var body: some View {
-        let info = spec.renderInfo(at: date)
+        let info = spec.renderInfo(at: date, metrics: metrics)
         return ZStack {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(
@@ -66,18 +76,30 @@ struct IslandCardView: View {
         )
     }
 
-    /// 背景装饰光斑
+    /// 背景装饰光斑：使用径向渐变模拟柔光，比模糊滤镜开销低得多，滑动更顺滑
     private var decoration: some View {
         ZStack {
             Circle()
-                .fill(palette.accentColor.opacity(0.16))
+                .fill(
+                    RadialGradient(
+                        colors: [palette.accentColor.opacity(0.24), palette.accentColor.opacity(0)],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: compact ? 48 : 65
+                    )
+                )
                 .frame(width: compact ? 96 : 130, height: compact ? 96 : 130)
-                .blur(radius: 22)
                 .offset(x: compact ? 54 : 72, y: compact ? 50 : 64)
             Circle()
-                .fill(Color.white.opacity(0.35))
+                .fill(
+                    RadialGradient(
+                        colors: [Color.white.opacity(0.5), Color.white.opacity(0)],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: compact ? 27 : 36
+                    )
+                )
                 .frame(width: compact ? 54 : 72, height: compact ? 54 : 72)
-                .blur(radius: 16)
                 .offset(x: compact ? -56 : -70, y: compact ? -54 : -66)
         }
         .allowsHitTesting(false)
@@ -92,7 +114,7 @@ struct IslandCardView: View {
             iconsContent(info: info)
         case .calendar:
             calendarContent(info: info)
-        case .date, .countdown, .clock, .text:
+        case .date, .countdown, .clock, .text, .network, .memory:
             standardContent(info: info)
         }
     }
@@ -240,9 +262,11 @@ struct IslandCardView: View {
 /// 紧凑态左侧图标（灵动岛胶囊左边）
 struct IslandCompactLeading: View {
     let spec: IslandComponent
+    /// 图标尺寸：紧凑态默认 18pt（原先 22pt 过大，会被灵动岛胶囊上下裁切）
+    var size: CGFloat = 18
 
     var body: some View {
-        IslandIconView(iconID: spec.leadingIcon, size: 22, tint: spec.palette.accentColor)
+        IslandIconView(iconID: spec.leadingIcon, size: size, tint: spec.palette.accentColor)
     }
 }
 
@@ -250,13 +274,15 @@ struct IslandCompactLeading: View {
 struct IslandCompactTrailing: View {
     let spec: IslandComponent
     let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
         Group {
             if spec.kind == .icons {
-                IslandIconView(iconID: spec.trailingIcon, size: 22, tint: spec.palette.accentColor)
+                IslandIconView(iconID: spec.trailingIcon, size: 18, tint: spec.palette.accentColor)
             } else {
-                Text(spec.compactTrailingText(at: date))
+                Text(spec.compactTrailingText(at: date, metrics: metrics))
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(spec.palette.accentColor)
                     .lineLimit(1)
@@ -271,15 +297,17 @@ struct IslandCompactTrailing: View {
 struct IslandExpandedLeading: View {
     let spec: IslandComponent
     let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        let info = spec.renderInfo(at: date)
+        let info = spec.renderInfo(at: date, metrics: metrics)
         return HStack(spacing: 8) {
             ZStack {
                 Circle()
                     .fill(spec.palette.accentColor.opacity(0.22))
                     .frame(width: 34, height: 34)
-                IslandIconView(iconID: spec.leadingIcon, size: 23, tint: spec.palette.accentColor)
+                IslandIconView(iconID: spec.leadingIcon, size: 21, tint: spec.palette.accentColor)
             }
             VStack(alignment: .leading, spacing: 1) {
                 Text(spec.name.isEmpty ? spec.kind.title : spec.name)
@@ -295,6 +323,10 @@ struct IslandExpandedLeading: View {
     }
 
     private func subtitleLine(info: IslandRenderInfo) -> String {
+        // 网速 / 内存：副标题直接展示读数说明（上行速率 / 总内存与已用）
+        if spec.kind.usesSystemMetrics {
+            return info.secondary
+        }
         if let badge = info.badge {
             return "\(info.lunarText) · \(badge)"
         }
@@ -306,9 +338,11 @@ struct IslandExpandedLeading: View {
 struct IslandExpandedTrailing: View {
     let spec: IslandComponent
     let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        let info = spec.renderInfo(at: date)
+        let info = spec.renderInfo(at: date, metrics: metrics)
         return VStack(alignment: .trailing, spacing: 2) {
             if spec.kind == .calendar {
                 Text(info.dayNumber)
@@ -319,18 +353,25 @@ struct IslandExpandedTrailing: View {
                     .font(.system(size: 10, weight: .medium))
                     .foregroundStyle(.white.opacity(0.64))
             } else if spec.kind == .icons {
-                IslandIconView(iconID: spec.trailingIcon, size: 26, tint: spec.palette.accentColor)
+                IslandIconView(iconID: spec.trailingIcon, size: 22, tint: spec.palette.accentColor)
             } else {
-                Text(spec.compactTrailingText(at: date))
+                Text(spec.compactTrailingText(at: date, metrics: metrics))
                     .font(.system(size: 16, weight: .bold, design: .rounded))
                     .foregroundStyle(spec.palette.accentColor)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                     .monospacedDigit()
-                Text(spec.kind == .date ? info.weekdayShort : info.lunarText)
-                    .font(.system(size: 10, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.64))
-                    .lineLimit(1)
+                if spec.kind == .date {
+                    Text(info.weekdayShort)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.64))
+                        .lineLimit(1)
+                } else if !spec.kind.usesSystemMetrics {
+                    Text(info.lunarText)
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.64))
+                        .lineLimit(1)
+                }
             }
         }
     }
@@ -340,9 +381,11 @@ struct IslandExpandedTrailing: View {
 struct IslandExpandedBottom: View {
     let spec: IslandComponent
     let date: Date
+    /// 系统实时读数（仅网速 / 内存组件使用）
+    var metrics: IslandSystemMetrics = IslandSystemMetrics()
 
     var body: some View {
-        let info = spec.renderInfo(at: date)
+        let info = spec.renderInfo(at: date, metrics: metrics)
         return HStack(spacing: 8) {
             Text(bottomLine(info: info))
                 .font(.system(size: 11, weight: .medium, design: .rounded))
@@ -376,6 +419,10 @@ struct IslandExpandedBottom: View {
         case .countdown:
             return info.secondary
         case .clock:
+            return info.secondary
+        case .network:
+            return "下行 / 上行实时速率 · 每 10 秒采样"
+        case .memory:
             return info.secondary
         }
     }

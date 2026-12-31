@@ -1,6 +1,7 @@
 import Combine
 import Foundation
 import SwiftUI
+import UIKit
 
 /// 灵动岛模块 / 组件工坊的备份载荷
 struct IslandBackup: Codable {
@@ -12,8 +13,9 @@ struct IslandBackup: Codable {
 /// 灵动岛组件模块运行时。
 ///
 /// 负责管理用户自定义的组件列表、当前生效组件、实时活动同步与本地持久化。
-/// 每秒刷新一次时钟供预览使用；所有计时器与实时活动都登记在 `BaseModuleRuntime`，
-/// 切换模块时会被立即终止，不残留后台耗电任务。
+/// 所有计时器与实时活动都登记在 `BaseModuleRuntime`，切换模块时会被立即终止，不残留后台耗电任务。
+/// 为控制耗电与卡顿：时钟按秒只驱动界面预览（不发布全局状态），
+/// 网速 / 内存每 10 秒采样一次、实时活动每 30 秒同步一次。
 @MainActor
 final class IslandRuntime: BaseModuleRuntime {
 
@@ -45,17 +47,50 @@ final class IslandRuntime: BaseModuleRuntime {
         }
     }
 
-    /// 当前时间（由 1 秒心跳驱动，用于日期 / 时钟 / 倒计时的实时预览）
-    @Published private(set) var now: Date = Date()
+    /// 粗粒度当前时间（每分钟更新一次），供工坊网格等低频界面使用，
+    /// 避免每秒发布状态导致整页 SwiftUI 重绘、影响滚动流畅度
+    @Published private(set) var minuteNow: Date = Date()
+
+    /// 当前系统实时读数（网速 / 内存）
+    @Published private(set) var metrics: IslandSystemMetrics = IslandSystemMetrics()
+
+    /// 用户上传的自定义图标（槽位名 → 完整尺寸 PNG 数据），供 App 内界面展示
+    @Published private(set) var customIcons: [String: Data] = [:]
 
     /// 本模块独占的灵动岛实时活动控制器
     let islandLive = IslandLiveActivityController()
 
     // MARK: - 私有状态
 
+    /// 实时活动用的小尺寸图标缩略图（槽位名 → 32px PNG 数据）
+    private var customIconThumbnails: [String: Data] = [:]
+
+    /// 网速 / 内存采样器
+    private var metricsSampler = IslandMetricsSampler()
+
+    /// 状态恢复 / 初始化过程中不触发持久化与实时活动同步
     private var isRestoring = true
+
+    /// 上一次同步给实时活动的文案指纹
     private var lastLiveFingerprint = ""
+
+    /// 实时活动节拍计数（每秒 +1）
     private var liveTickCounter = 0
+
+    /// 网速 / 内存采样节拍计数（每秒 +1）
+    private var metricsTickCounter = 0
+
+    /// 采样间隔（秒）：每 10 秒一次，开销极小、不影响耗电
+    private static let metricsSampleInterval = 10
+
+    /// 普通组件的实时活动检查间隔（秒）
+    private static let liveCadence = 5
+
+    /// 网速 / 内存组件的实时活动同步间隔（秒）：读数本身每 10 秒才变，30 秒同步一次足够
+    private static let metricsLiveCadence = 30
+
+    /// 公历日历（复用，避免重复创建）
+    private static let gregorian = Calendar(identifier: .gregorian)
 
     // MARK: - 初始化
 
@@ -74,6 +109,10 @@ final class IslandRuntime: BaseModuleRuntime {
         if let active = activeComponentID, !components.contains(where: { $0.id == active }) {
             self.activeComponentID = components.first?.id
         }
+        // 读取本地上传的自定义图标
+        let storedIcons = IslandCustomIconStore.loadAll()
+        self.customIcons = storedIcons.full
+        self.customIconThumbnails = storedIcons.thumbnails
         isRestoring = false
     }
 
@@ -106,12 +145,14 @@ final class IslandRuntime: BaseModuleRuntime {
     // MARK: - 生命周期
 
     override func configure() {
-        // 每秒刷新时钟，驱动预览、时钟与倒计时
+        // 每秒心跳：驱动粗粒度时间、系统读数采样与实时活动同步（不发布每秒变化的全局状态）
         let timer = makeTimer(every: 1.0) { [weak self] in
             self?.tick()
         }
         register(timer: timer)
 
+        // 进入模块时先采样一次：内存读数立即可用，网速需要两次采样后得到速率
+        metrics = metricsSampler.sample(at: Date())
         // 模块启动时恢复上次生效的组件（若开启了实时活动）
         syncLiveActivity()
     }
@@ -125,16 +166,31 @@ final class IslandRuntime: BaseModuleRuntime {
     // MARK: - 心跳
 
     private func tick() {
-        now = Date()
-        liveTickCounter += 1
-        // 每 5 秒检查一次文案是否变化，仅在需要时更新实时活动，避免无意义刷新
-        guard liveTickCounter % 5 == 0 else { return }
-        guard liveActivityEnabled, islandLive.isActive, let comp = activeComponent else { return }
-        let fingerprint = comp.liveFingerprint(at: now)
-        if fingerprint != lastLiveFingerprint {
-            lastLiveFingerprint = fingerprint
-            islandLive.update(spec: comp, date: now)
+        let date = Date()
+
+        // 1. 粗粒度时间：每分钟发布一次，供工坊网格等低频界面刷新
+        if !Self.gregorian.isDate(date, equalTo: minuteNow, toGranularity: .minute) {
+            minuteNow = date
         }
+
+        // 2. 网速 / 内存采样：进入模块 2 秒后先取一次速率，之后每 10 秒一次
+        metricsTickCounter += 1
+        if metricsTickCounter == 2 || metricsTickCounter % Self.metricsSampleInterval == 0 {
+            let sampled = metricsSampler.sample(at: date)
+            if sampled != metrics {
+                metrics = sampled
+            }
+        }
+
+        // 3. 实时活动同步：仅在内容变化时更新，且按组件类型使用不同节奏
+        liveTickCounter += 1
+        guard liveActivityEnabled, islandLive.isActive, let comp = activeComponent else { return }
+        let cadence = comp.kind.usesSystemMetrics ? Self.metricsLiveCadence : Self.liveCadence
+        guard liveTickCounter % cadence == 0 else { return }
+        let fingerprint = comp.liveFingerprint(at: date, metrics: metrics)
+        guard fingerprint != lastLiveFingerprint else { return }
+        lastLiveFingerprint = fingerprint
+        islandLive.update(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp))
     }
 
     /// 根据当前生效组件与开关状态同步实时活动
@@ -142,11 +198,19 @@ final class IslandRuntime: BaseModuleRuntime {
         guard !isRestoring else { return }
         if liveActivityEnabled, let comp = activeComponent {
             let date = Date()
-            lastLiveFingerprint = comp.liveFingerprint(at: date)
-            islandLive.start(spec: comp, date: date)
+            lastLiveFingerprint = comp.liveFingerprint(at: date, metrics: metrics)
+            islandLive.start(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp))
         } else {
             islandLive.end()
         }
+    }
+
+    /// 立即把当前生效组件的最新配置 / 读数 / 图标同步到实时活动（仅在活动进行中时生效）
+    private func refreshLiveActivityIfNeeded() {
+        guard liveActivityEnabled, let comp = activeComponent else { return }
+        let date = Date()
+        lastLiveFingerprint = comp.liveFingerprint(at: date, metrics: metrics)
+        islandLive.update(spec: comp, date: date, metrics: metrics, customIcons: liveIconPayload(for: comp))
     }
 
     // MARK: - 组件操作
@@ -170,10 +234,8 @@ final class IslandRuntime: BaseModuleRuntime {
         item.name = trimmed.isEmpty ? "未命名组件" : trimmed
         components[index] = item
         // 正在生效时实时刷新灵动岛内容
-        if activeComponentID == item.id, liveActivityEnabled {
-            let date = Date()
-            lastLiveFingerprint = item.liveFingerprint(at: date)
-            islandLive.update(spec: item, date: date)
+        if activeComponentID == item.id {
+            refreshLiveActivityIfNeeded()
         }
         Haptics.impact(.light)
     }
@@ -209,11 +271,7 @@ final class IslandRuntime: BaseModuleRuntime {
     func activate(_ component: IslandComponent) {
         if activeComponentID == component.id {
             // 已在生效中：手动重启一次，确保实时活动处于最新状态
-            if liveActivityEnabled {
-                let date = Date()
-                lastLiveFingerprint = component.liveFingerprint(at: date)
-                islandLive.start(spec: component, date: date)
-            }
+            refreshLiveActivityIfNeeded()
         } else {
             activeComponentID = component.id
         }
@@ -228,6 +286,40 @@ final class IslandRuntime: BaseModuleRuntime {
             islandLive.end()
         }
         Haptics.impact(.soft)
+    }
+
+    // MARK: - 自定义图标
+
+    /// 保存用户从相册上传的图标到指定槽位，并立即刷新界面与实时活动
+    func saveCustomIcon(slot: String, image: UIImage) {
+        guard let saved = IslandCustomIconStore.save(slot: slot, image: image) else { return }
+        customIcons[slot] = saved.full
+        if let thumbnail = saved.thumbnail {
+            customIconThumbnails[slot] = thumbnail
+        }
+        refreshLiveActivityIfNeeded()
+        Haptics.notify(.success)
+    }
+
+    /// 移除某个槽位上传的本地图标，恢复为内置符号 / 资源目录图片
+    func removeCustomIcon(slot: String) {
+        IslandCustomIconStore.remove(slot: slot)
+        customIcons[slot] = nil
+        customIconThumbnails[slot] = nil
+        refreshLiveActivityIfNeeded()
+        Haptics.impact(.light)
+    }
+
+    /// 实时活动状态携带的自定义图标：只带当前组件用到的槽位，且使用小尺寸缩略图
+    private func liveIconPayload(for component: IslandComponent) -> [String: Data] {
+        var payload: [String: Data] = [:]
+        let slots = component.kind == .icons ? [component.leadingIcon, component.trailingIcon] : [component.leadingIcon]
+        for slot in slots where payload[slot] == nil {
+            if let data = customIconThumbnails[slot] ?? customIcons[slot] {
+                payload[slot] = data
+            }
+        }
+        return payload
     }
 
     // MARK: - 持久化与备份

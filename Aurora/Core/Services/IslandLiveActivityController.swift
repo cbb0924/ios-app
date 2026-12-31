@@ -15,6 +15,10 @@ final class IslandLiveActivityController: ObservableObject {
     /// 系统当前的实时活动
     private var activity: Activity<IslandActivityAttributes>?
 
+    /// ActivityKit 要求实时活动的静态属性与动态状态合计不超过 4KB，
+    /// 这里预留安全余量，超出时逐步裁剪自定义图标。
+    private static let stateByteBudget = 3200
+
     /// 系统是否允许发起实时活动（用户可在系统设置中关闭）
     var isSupported: Bool {
         ActivityAuthorizationInfo().areActivitiesEnabled
@@ -23,10 +27,19 @@ final class IslandLiveActivityController: ObservableObject {
     // MARK: - 发起
 
     /// 启动（或复用已有活动并更新）组件实时活动
-    func start(spec: IslandComponent, date: Date) {
+    /// - Parameters:
+    ///   - spec: 组件配置
+    ///   - date: 当前时间（扩展据此计算日期 / 农历）
+    ///   - metrics: 网速 / 内存等实时读数
+    ///   - customIcons: 自定义图标缩略图（槽位名 → PNG 数据）
+    func start(
+        spec: IslandComponent,
+        date: Date,
+        metrics: IslandSystemMetrics = IslandSystemMetrics(),
+        customIcons: [String: Data] = [:]
+    ) {
         guard isSupported else { return }
-        let state = IslandActivityAttributes.ContentState(spec: spec, updatedAt: date)
-        let content = ActivityContent(state: state, staleDate: nil)
+        let content = ActivityContent(state: makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
 
         // 已有活动时直接更新，避免灵动岛上出现重复的卡片
         if let existing = activity {
@@ -49,14 +62,57 @@ final class IslandLiveActivityController: ObservableObject {
 
     // MARK: - 更新
 
-    /// 更新组件内容与时间（仅在活动存在时生效）
-    func update(spec: IslandComponent, date: Date) {
+    /// 更新组件内容、实时读数与自定义图标（仅在活动存在时生效）
+    func update(
+        spec: IslandComponent,
+        date: Date,
+        metrics: IslandSystemMetrics = IslandSystemMetrics(),
+        customIcons: [String: Data] = [:]
+    ) {
         guard let activity else { return }
-        var state = activity.content.state
-        state.spec = spec
-        state.updatedAt = date
-        let content = ActivityContent(state: state, staleDate: nil)
+        let content = ActivityContent(state: makeState(spec: spec, date: date, metrics: metrics, customIcons: customIcons), staleDate: nil)
         Task { await activity.update(content) }
+    }
+
+    // MARK: - 状态组装
+
+    /// 组装随活动下发的状态；自定义图标只带当前组件用到的槽位，并在超出体积预算时逐级降级
+    private func makeState(
+        spec: IslandComponent,
+        date: Date,
+        metrics: IslandSystemMetrics,
+        customIcons: [String: Data]
+    ) -> IslandActivityAttributes.ContentState {
+        let state = IslandActivityAttributes.ContentState(
+            spec: spec,
+            updatedAt: date,
+            metrics: metrics,
+            customIcons: nil
+        )
+
+        // 只挑选当前组件实际展示的图标槽位
+        var payload: [String: Data] = [:]
+        let slots = spec.kind == .icons ? [spec.leadingIcon, spec.trailingIcon] : [spec.leadingIcon]
+        for slot in slots where payload[slot] == nil {
+            if let data = customIcons[slot] { payload[slot] = data }
+        }
+        guard !payload.isEmpty else { return state }
+
+        // 依次尝试：全部图标 → 仅主图标 → 不带自定义图标（回退系统符号），确保不超过 4KB 上限
+        var candidates: [[String: Data]] = [payload]
+        if payload.count > 1, let leading = customIcons[spec.leadingIcon] {
+            candidates.append([spec.leadingIcon: leading])
+        }
+        candidates.append([:])
+
+        for candidate in candidates {
+            var probe = state
+            probe.customIcons = candidate.isEmpty ? nil : candidate
+            if let encoded = try? JSONEncoder().encode(probe), encoded.count <= Self.stateByteBudget {
+                return probe
+            }
+        }
+        return state
     }
 
     // MARK: - 结束

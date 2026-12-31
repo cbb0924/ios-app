@@ -50,8 +50,33 @@ struct ChineseCalendarInfo: Equatable {
 
     // MARK: - 计算入口
 
-    /// 计算指定日期对应的农历、节日与节气信息
+    /// 单日计算结果的包装类（NSCache 只能存放引用类型）
+    private final class InfoBox {
+        let value: ChineseCalendarInfo
+        init(_ value: ChineseCalendarInfo) { self.value = value }
+    }
+
+    /// 按公历日期缓存结果：同一天内（预览每秒刷新、工坊多张卡片并行渲染）无需重复计算农历与节气
+    private static let infoCache: NSCache<NSString, InfoBox> = {
+        let cache = NSCache<NSString, InfoBox>()
+        cache.countLimit = 16
+        return cache
+    }()
+
+    /// 计算指定日期对应的农历、节日与节气信息（带按天缓存）
     static func info(for date: Date) -> ChineseCalendarInfo {
+        let gregorian = Calendar(identifier: .gregorian)
+        let key = "\(gregorian.component(.year, from: date))-\(gregorian.component(.month, from: date))-\(gregorian.component(.day, from: date))" as NSString
+        if let cached = infoCache.object(forKey: key) {
+            return cached.value
+        }
+        let info = compute(for: date)
+        infoCache.setObject(InfoBox(info), forKey: key)
+        return info
+    }
+
+    /// 实际的农历 / 节日 / 节气计算
+    private static func compute(for date: Date) -> ChineseCalendarInfo {
         var chinese = Calendar(identifier: .chinese)
         chinese.timeZone = TimeZone.current
         let components = chinese.dateComponents([.year, .month, .day], from: date)

@@ -3,6 +3,7 @@ import SwiftUI
 /// 灵动岛模块 · 工坊页签：展示、新建与管理全部自定义组件。
 struct IslandStudioView: View {
     @EnvironmentObject private var env: AppEnvironment
+    @EnvironmentObject private var router: ModuleRouter
     @Environment(\.auroraTheme) private var theme
     @ObservedObject var runtime: IslandRuntime
 
@@ -57,12 +58,7 @@ struct IslandStudioView: View {
                 }
 
                 if let active = runtime.activeComponent {
-                    TimelineView(.periodic(from: .now, by: 1)) { context in
-                        VStack(spacing: 10) {
-                            IslandMockPill(spec: active, date: context.date)
-                            IslandMockExpanded(spec: active, date: context.date)
-                        }
-                    }
+                    activePreview(active)
                     HStack(spacing: 10) {
                         Button {
                             Haptics.selection()
@@ -89,6 +85,25 @@ struct IslandStudioView: View {
                         .foregroundStyle(theme.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
+            }
+        }
+    }
+
+    /// 当前生效组件的灵动岛预览：只有工坊页签可见时才运行 1 秒时间线，
+    /// 切到其它页签后改用静态时间，避免隐藏视图持续刷新拖慢滚动
+    @ViewBuilder
+    private func activePreview(_ active: IslandComponent) -> some View {
+        if router.selectedTab == .islandStudio {
+            TimelineView(.periodic(from: .now, by: 1)) { context in
+                VStack(spacing: 10) {
+                    IslandMockPill(spec: active, date: context.date, metrics: runtime.metrics)
+                    IslandMockExpanded(spec: active, date: context.date, metrics: runtime.metrics)
+                }
+            }
+        } else {
+            VStack(spacing: 10) {
+                IslandMockPill(spec: active, date: runtime.minuteNow, metrics: runtime.metrics)
+                IslandMockExpanded(spec: active, date: runtime.minuteNow, metrics: runtime.metrics)
             }
         }
     }
@@ -135,7 +150,7 @@ struct IslandStudioView: View {
                 Text("工坊里还没有组件")
                     .font(theme.font(.subheadline, weight: .semibold))
                     .foregroundStyle(theme.textPrimary)
-                Text("点击上方「新建组件」，自定义图标、日期格式、农历日历、倒计时或文字签名，保存后即可在预览页生效到灵动岛。")
+                Text("点击上方「新建组件」，自定义图标、日期格式、农历日历、倒计时、文字签名、网速或内存，保存后即可在预览页生效到灵动岛。")
                     .font(theme.font(.footnote))
                     .foregroundStyle(theme.textSecondary)
                     .multilineTextAlignment(.center)
@@ -153,7 +168,7 @@ struct IslandStudioView: View {
             onEdit(component)
         } label: {
             VStack(alignment: .leading, spacing: 8) {
-                IslandCardView(spec: component, date: runtime.now, compact: true)
+                IslandCardView(spec: component, date: runtime.minuteNow, compact: true, metrics: runtime.metrics)
                     .frame(height: 116)
                     .overlay(alignment: .topTrailing) {
                         if isActive {

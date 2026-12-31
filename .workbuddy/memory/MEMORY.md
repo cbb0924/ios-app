@@ -5,6 +5,7 @@
 2. 中文注释：类型、关键方法、复杂逻辑写中文文档注释；UI 文案用简体中文。
 3. 模块隔离：Focus / Pulse / Vault 的视图、主题、Runtime、数据存储互相独立，不直接引用彼此内部类型；跨模块交互只通过 AppEnvironment / ModuleRouter。所有后台资源（Timer、Task、Combine 订阅、通知监听、Live Activity）必须登记到 BaseModuleRuntime，切换模块时 shutdown() 一次性清空并销毁旧视图树。
 4. 每次改完：git commit → git push origin main（SSH 已可用）→ 等 GitHub Actions 构建 → 下载生成的未签名 IPA 到本地 dist/ 并交付。
+5. 更新记录（2026-12-31 用户要求）：每次更新改动都要写进更新记录 —— 在 `Aurora/Core/Models/AppChangelog.swift` 的 `AppChangelog.entries` 最前面追加一条（日期 + 标题 + 条目），四个模块「我的」页签的「更新记录」卡片会自动展示。
 
 ## 项目信息
 - 仓库：git@github.com:cbb0924/ios-app.git（main）

@@ -17,6 +17,10 @@ enum IslandContentKind: String, Codable, CaseIterable, Identifiable {
     case clock
     /// 自定义文字签名
     case text
+    /// 实时网速（下行 / 上行，每 10 秒采样）
+    case network
+    /// 内存状态（总内存 / 可用内存 / 已用内存）
+    case memory
 
     var id: String { rawValue }
 
@@ -29,6 +33,8 @@ enum IslandContentKind: String, Codable, CaseIterable, Identifiable {
         case .countdown: return "倒计时"
         case .clock: return "时钟"
         case .text: return "文字签名"
+        case .network: return "网速"
+        case .memory: return "内存"
         }
     }
 
@@ -41,6 +47,8 @@ enum IslandContentKind: String, Codable, CaseIterable, Identifiable {
         case .countdown: return "hourglass"
         case .clock: return "clock.fill"
         case .text: return "text.quote"
+        case .network: return "wifi"
+        case .memory: return "memorychip"
         }
     }
 
@@ -53,7 +61,14 @@ enum IslandContentKind: String, Codable, CaseIterable, Identifiable {
         case .countdown: return "距离目标日期还有多久"
         case .clock: return "实时时间与日期"
         case .text: return "自定义标题与副标题"
+        case .network: return "实时下行 / 上行网速，每 10 秒采样"
+        case .memory: return "总内存与可用内存，每 10 秒采样"
         }
+    }
+
+    /// 是否需要网速 / 内存这类系统实时读数
+    var usesSystemMetrics: Bool {
+        self == .network || self == .memory
     }
 }
 
@@ -112,13 +127,29 @@ enum IslandDateFormat: String, Codable, CaseIterable, Identifiable {
         self == .timeHM || self == .timeHMS
     }
 
-    /// 按当前设备时区格式化日期
-    func text(for date: Date) -> String {
+    /// 格式化器缓存：DateFormatter 创建成本很高，预览每秒刷新时复用同一实例可显著减少卡顿
+    private static let formatterLock = NSLock()
+    private static var formatterCache: [String: DateFormatter] = [:]
+
+    /// 取得（或创建）指定格式串的格式化器
+    private static func formatter(for format: String) -> DateFormatter {
+        formatterLock.lock()
+        defer { formatterLock.unlock() }
+        if let cached = formatterCache[format] { return cached }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.calendar = Calendar(identifier: .gregorian)
         formatter.timeZone = TimeZone.current
         formatter.dateFormat = format
+        formatterCache[format] = formatter
+        return formatter
+    }
+
+    /// 按当前设备时区格式化日期（加锁保证多线程安全）
+    func text(for date: Date) -> String {
+        let formatter = Self.formatter(for: format)
+        Self.formatterLock.lock()
+        defer { Self.formatterLock.unlock() }
         return formatter.string(from: date)
     }
 }
@@ -375,6 +406,32 @@ struct IslandComponent: Identifiable, Codable, Hashable {
                 palette: .lemon,
                 isPinned: false,
                 createdAt: now.addingTimeInterval(-5)
+            ),
+            IslandComponent(
+                name: "实时网速",
+                kind: .network,
+                leadingIcon: "island_cloud",
+                trailingIcon: "island_sparkle",
+                title: "",
+                subtitle: "",
+                dateFormat: .monthDayWeekday,
+                targetDate: now.addingTimeInterval(60 * 60 * 24 * 30),
+                palette: .sky,
+                isPinned: false,
+                createdAt: now.addingTimeInterval(-6)
+            ),
+            IslandComponent(
+                name: "内存状态",
+                kind: .memory,
+                leadingIcon: "island_star",
+                trailingIcon: "island_paw",
+                title: "",
+                subtitle: "",
+                dateFormat: .monthDayWeekday,
+                targetDate: now.addingTimeInterval(60 * 60 * 24 * 30),
+                palette: .mint,
+                isPinned: false,
+                createdAt: now.addingTimeInterval(-7)
             )
         ]
     }
@@ -408,21 +465,30 @@ struct IslandRenderInfo: Equatable {
 
 extension IslandComponent {
 
+    /// 复用公历日历实例，避免每次渲染都重新创建
+    private static let gregorian = Calendar(identifier: .gregorian)
+    /// 星期全称
+    private static let weekdaysFull = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
+    /// 星期简称
+    private static let weekdaysShort = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
+
     /// 计算该组件在指定时刻的展示文案
-    func renderInfo(at date: Date) -> IslandRenderInfo {
-        let gregorian = Calendar(identifier: .gregorian)
+    /// - Parameters:
+    ///   - date: 计算时刻
+    ///   - metrics: 系统实时读数（仅网速 / 内存组件使用）
+    func renderInfo(at date: Date, metrics: IslandSystemMetrics = IslandSystemMetrics()) -> IslandRenderInfo {
+        let gregorian = Self.gregorian
         let month = gregorian.component(.month, from: date)
         let day = gregorian.component(.day, from: date)
         let weekdayIndex = gregorian.component(.weekday, from: date) - 1
-        let weekdaysFull = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"]
-        let weekdaysShort = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"]
-        let weekdayFull = weekdaysFull[min(max(weekdayIndex, 0), 6)]
-        let weekdayShort = weekdaysShort[min(max(weekdayIndex, 0), 6)]
+        let weekdayFull = Self.weekdaysFull[min(max(weekdayIndex, 0), 6)]
+        let weekdayShort = Self.weekdaysShort[min(max(weekdayIndex, 0), 6)]
         let monthDayText = "\(month)月\(day)日"
         let fullDateText = dateFormat == .yearMonthDay ? dateFormat.text(for: date) : IslandDateFormat.yearMonthDay.text(for: date)
 
         let lunar = ChineseCalendarInfo.info(for: date)
-        let badge = lunar.badgeText
+        // 网速 / 内存组件与日期无关，不展示节日节气角标
+        let badge: String? = kind.usesSystemMetrics ? nil : lunar.badgeText
 
         var primary = ""
         var secondary = ""
@@ -458,6 +524,25 @@ extension IslandComponent {
         case .text:
             primary = title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? name : title
             secondary = subtitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? lunar.lunarText : subtitle
+        case .network:
+            if metrics.hasNetworkSample {
+                primary = "↓ " + IslandMetricsFormat.speed(metrics.downloadBytesPerSecond)
+                secondary = "↑ " + IslandMetricsFormat.speed(metrics.uploadBytesPerSecond)
+            } else {
+                primary = "— —"
+                secondary = "正在采集网速…"
+            }
+        case .memory:
+            if metrics.hasMemoryData {
+                let total = metrics.totalMemoryBytes
+                let available = min(metrics.availableMemoryBytes, total)
+                let used = total > available ? total - available : 0
+                primary = "可用 " + IslandMetricsFormat.memory(available)
+                secondary = "总内存 " + IslandMetricsFormat.memory(total) + " · 已用 " + IslandMetricsFormat.memory(used)
+            } else {
+                primary = "— —"
+                secondary = "正在读取内存…"
+            }
         }
 
         return IslandRenderInfo(
@@ -475,8 +560,8 @@ extension IslandComponent {
     }
 
     /// 灵动岛紧凑态右侧的简短文本（图标类组件返回空字符串，由视图改用图标展示）
-    func compactTrailingText(at date: Date) -> String {
-        let info = renderInfo(at: date)
+    func compactTrailingText(at date: Date, metrics: IslandSystemMetrics = IslandSystemMetrics()) -> String {
+        let info = renderInfo(at: date, metrics: metrics)
         switch kind {
         case .icons:
             return ""
@@ -492,13 +577,17 @@ extension IslandComponent {
             return info.primary
         case .text:
             return info.primary
+        case .network:
+            return metrics.hasNetworkSample ? IslandMetricsFormat.compactSpeed(metrics.downloadBytesPerSecond) : "—"
+        case .memory:
+            return metrics.hasMemoryData ? IslandMetricsFormat.compactMemory(metrics.availableMemoryBytes) : "—"
         }
     }
 
     /// 实时活动状态刷新用的指纹：文案变化时才更新 ActivityKit 状态，减少无意义刷新
-    func liveFingerprint(at date: Date) -> String {
-        let info = renderInfo(at: date)
-        let trailing = compactTrailingText(at: date)
+    func liveFingerprint(at date: Date, metrics: IslandSystemMetrics = IslandSystemMetrics()) -> String {
+        let info = renderInfo(at: date, metrics: metrics)
+        let trailing = compactTrailingText(at: date, metrics: metrics)
         let badge = info.badge ?? ""
         return "\(info.primary)|\(info.secondary)|\(trailing)|\(badge)|\(palette.rawValue)|\(kind.rawValue)"
     }
