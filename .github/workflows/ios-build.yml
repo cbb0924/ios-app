@@ -3,6 +3,13 @@ name: Build Unsigned IPA
 on:
   push:
     branches: [main]
+    # 只改文档 / 记录时跳过打包：文档改动不影响 IPA，省下 Actions 构建时间
+    # 代码、工程配置、资源、依赖等任何其它文件改动仍会正常触发构建
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.workbuddy/**'
+      - 'LICENSE'
   workflow_dispatch:
 
 permissions:

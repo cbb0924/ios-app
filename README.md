@@ -141,12 +141,12 @@ xcodebuild -project Aurora.xcodeproj -scheme Aurora -configuration Release \
 1. **代码结构工整、层次分明**：视图（`Features`）/ 运行时（`Lifecycle` + 各模块 `*Runtime`）/ 服务（`Core/Services`）/ 模型（`Core/Models`）/ 设计系统（`DesignSystem`）各归其位；公共复用逻辑放到 `Core` 或 `Features/Common`，每个文件只做一件事，新增文件按职责放入对应目录。
 2. **中文注释**：每个类型、关键方法与复杂逻辑都写简洁的中文文档注释，说明"做什么、为什么"；UI 文案使用简体中文。
 3. **模块之间互不影响**：专注 / 律动 / 账本 / 灵动岛四个模块的视图、主题、运行时、数据存储完全独立，不直接引用彼此的内部类型；跨模块跳转只通过 `AppEnvironment` / `ModuleRouter`；每个模块的后台资源（计时器、常驻 `Task`、Combine 订阅、通知监听、灵动岛实时活动）必须登记到 `BaseModuleRuntime`，切换模块时 `shutdown()` 会立即全部终止并销毁旧模块视图树，避免残留任务导致耗电与资源占用。
-4. **改完即提交并构建**：每次改动完成后提交到 `main` 并推送到 GitHub，触发 GitHub Actions（`.github/workflows/ios-build.yml`）自动构建；构建完成后下载生成的未签名 IPA 作为交付产物。
+4. **改完即提交并构建**：每次代码改动完成后提交到 `main` 并推送到 GitHub，触发 GitHub Actions（`.github/workflows/ios-build.yml`）自动构建；构建完成后下载生成的未签名 IPA 作为交付产物。**只改文档（`*.md`、`docs/`、`.workbuddy/`、`LICENSE`）时不触发构建、不打包 IPA**（工作流已配置 `paths-ignore`，省下 Actions 时间）。
 5. **每次更新写进更新记录**：任何用户可见的更新 / 修复 / 优化完成后，都必须在 `Aurora/Core/Models/AppChangelog.swift` 的 `AppChangelog.entries` 最前面追加一条记录（日期 + 标题 + 具体条目），用户可在任意模块的「我的 → 更新记录」中看到。
 
 ## GitHub Actions 自动构建
 
-推送到 `main` 分支（或手动触发 `workflow_dispatch`）后，`.github/workflows/ios-build.yml` 会：
+推送到 `main` 分支（或手动触发 `workflow_dispatch`）后，`.github/workflows/ios-build.yml` 会（**只改文档的提交不触发**，见 `paths-ignore`）：
 
 1. 选择最新 Xcode，安装 / 检查 XcodeGen；
 2. `xcodegen generate` 生成工程；
