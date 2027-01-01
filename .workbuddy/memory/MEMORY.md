@@ -16,6 +16,7 @@
 - CI：.github/workflows/ios-build.yml（push main 自动触发，macos-15-intel，产物 Aurora-unsigned.ipa 上传 Artifact + GitHub Release）。注意 macos-15 是 arm64 运行器，2026-12-31 连续两次排队 15 分钟拿不到机器失败，改用 macos-15-intel。
 - 本机 Windows 无 Swift 工具链，本地只能做语法检查；真正编译验证依赖 GitHub Actions。
 - 本机未安装 gh CLI；可用 GitHub 公开 REST API（curl）查询 Actions 运行状态并从 Release 下载 IPA（Release 资产无需鉴权）。
+- 下载 IPA 时 curl 必须显式加 `-x http://127.0.0.1:10810`（本机用户代理）：本工具 shell 注入的 `HTTP(S)_PROXY=127.0.0.1:60703` 会在 GitHub 资产 302 到 objects.githubusercontent.com 后超时，`--noproxy *` 直连则 502；走 10810 后 1.0.10 的 5.88MB IPA 约 73 秒下完（否则会卡到超时）。
 - `.workbuddy/` 目录需要纳入版本库（2026-12-31 用户要求，已从 .gitignore 移除）。
 - 灵动岛组件类型：双图标 / 日期 / 农历日历 / 倒计时 / 时钟 / 文字签名（网速、内存与「留白动效」已按用户要求下线，旧数据在 `IslandContentKind.init(from:)` 自动迁移为农历日历）。
 - 后台刷新约定（2026-12-31 用户要求「不要显示秒，按设置显示」）：实时活动（灵动岛 / 锁屏）里 `Text(Date(), style: .time)` 挂起后会停住；iOS 18+ 用系统托管的 `Text(.currentDate, format: Date.FormatStyle)`（`TimeDataSource`，`IslandLiveTimeText`，zh_CN + 公历 + 当前时区）按分钟 / 秒边界自动推进，输出严格跟随组件日期格式（「时:分」不带秒，「时:分:秒」才到秒）。iOS 17 实时活动只有带秒的 `Text(timerInterval:)` 可选，`showsSeconds == false` 时退化为静态时间文本，指纹在 iOS 17 带主文案（分钟级）便于前台刷新。倒计时不再用 `timerInterval`，始终按设置显示「N 天 / 已到达」。实时活动视图仍注入 `islandTickingClock = true`；桌面小组件走 `live: true` 且该环境值为 false（`.time` / 秒格式用计时文本）。日期 / 农历 / 节气 / 倒计时天数由 `IslandMidnightRefresh`（BGAppRefreshTask，标识 `com.cbb0924.aurora.island.refresh`，最早下一个本地零点）跨天刷新实时活动，桌面卡片一次生成未来 7 天时间线。App 内预览保持 `live: false` 用静态文案 + `TimelineView`。
