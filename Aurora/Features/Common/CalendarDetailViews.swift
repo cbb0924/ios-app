@@ -24,6 +24,7 @@ struct CalendarDayDetail: View {
     var body: some View {
         let calendar = Calendar.current
         let info = ChineseCalendarInfo.info(for: date)
+        let holiday = ChinaHolidayCalendar.info(for: date, calendar: calendar)
         let reminderCount = occurrences.filter { $0.event.reminder != .none }.count
 
         VStack(alignment: .leading, spacing: 16) {
@@ -48,8 +49,15 @@ struct CalendarDayDetail: View {
                         Spacer(minLength: 0)
                     }
 
-                    if info.badgeText != nil {
+                    if info.badgeText != nil || holiday != nil {
                         HStack(spacing: 6) {
+                            if let holiday {
+                                TagBadge(
+                                    text: "\(holiday.badgeText) · \(holiday.detailText)",
+                                    tint: holiday.isHoliday ? theme.danger : theme.accentSecondary,
+                                    filled: true
+                                )
+                            }
                             if let festival = info.festival {
                                 TagBadge(text: festival, tint: theme.accent)
                             }

@@ -18,7 +18,7 @@ enum CalendarMidnightRefresh {
     static let taskIdentifier = "com.cbb0924.aurora.calendar.refresh"
 
     /// 需要刷新的日历小组件 kind
-    static let widgetKinds = ["AuroraCalendarWidget", "AuroraCalendarDailyWidget"]
+    static let widgetKinds = ["AuroraCalendarWidget"]
 
     // MARK: - 注册与调度
 

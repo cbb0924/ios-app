@@ -8,6 +8,7 @@ struct CalendarSidebarContent: View {
 
     var body: some View {
         let info = ChineseCalendarInfo.info(for: runtime.today)
+        let holiday = ChinaHolidayCalendar.info(for: runtime.today)
 
         SidebarSection("今天") {
             SidebarInfoRow(
@@ -18,6 +19,13 @@ struct CalendarSidebarContent: View {
             SidebarInfoRow(symbol: "moon.stars.fill", title: "农历", value: info.lunarText)
             if let badge = info.badgeText {
                 SidebarInfoRow(symbol: "sparkles", title: "节气 / 节日", value: badge)
+            }
+            if let holiday {
+                SidebarInfoRow(
+                    symbol: holiday.isHoliday ? "sun.max.fill" : "briefcase.fill",
+                    title: holiday.isHoliday ? "节假日" : "调休补班",
+                    value: "\(holiday.badgeText) · \(holiday.detailText)"
+                )
             }
             SidebarInfoRow(
                 symbol: "calendar.day.timeline.left",

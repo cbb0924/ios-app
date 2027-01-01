@@ -87,6 +87,9 @@ struct CalendarMonthView: View {
         if let badge = info.badgeText {
             parts.append(badge)
         }
+        if let holiday = ChinaHolidayCalendar.info(for: runtime.today, calendar: calendar) {
+            parts.append(holiday.detailText)
+        }
         return parts.joined(separator: " · ")
     }
 
@@ -95,6 +98,9 @@ struct CalendarMonthView: View {
         var line = "农历\(info.lunarText) · \(info.ganZhiZodiac) · 共 \(selectedOccurrences.count) 项日程"
         if let badge = info.badgeText {
             line += " · \(badge)"
+        }
+        if let holiday = ChinaHolidayCalendar.info(for: selectedDate, calendar: calendar) {
+            line += " · \(holiday.detailText)"
         }
         return line
     }
@@ -258,6 +264,13 @@ struct CalendarMonthView: View {
                         .monospacedDigit()
                 }
                 .frame(height: 30)
+                .overlay(alignment: .topTrailing) {
+                    if let holiday = cell.holiday {
+                        holidayBadge(holiday)
+                            .offset(x: 7, y: -3)
+                            .opacity(cell.isInMonth ? 1 : 0.5)
+                    }
+                }
 
                 Text(cell.lunarLabel)
                     .font(.system(size: 8, weight: cell.festivalText == nil ? .regular : .semibold))
@@ -291,15 +304,37 @@ struct CalendarMonthView: View {
         if isToday { return theme.onAccent }
         if !cell.isInMonth { return theme.textTertiary.opacity(0.55) }
         if isSelected { return theme.accent }
+        if let holiday = cell.holiday { return holidayTint(holiday) }
         if isWeekend { return theme.accent }
         return theme.textPrimary
     }
 
     private func lunarColor(of cell: CalendarMonthCell, isToday: Bool) -> Color {
-        if cell.festivalText != nil { return theme.accent }
+        if cell.festivalText != nil {
+            if let holiday = cell.holiday, holiday.isHoliday { return holidayTint(holiday) }
+            return theme.accent
+        }
         if isToday { return theme.accent }
+        if let holiday = cell.holiday, cell.isInMonth {
+            return holidayTint(holiday)
+        }
         if !cell.isInMonth { return theme.textTertiary.opacity(0.5) }
         return theme.textTertiary
+    }
+
+    /// 节假日角标配色：放假用珊瑚红「休」，调休补班用雾蓝「班」
+    private func holidayTint(_ holiday: ChinaHolidayInfo) -> Color {
+        holiday.isHoliday ? theme.danger : theme.accentSecondary
+    }
+
+    /// 日期右上角的「休 / 班」小圆角标
+    private func holidayBadge(_ holiday: ChinaHolidayInfo) -> some View {
+        Text(holiday.badgeText)
+            .font(.system(size: 7.5, weight: .heavy, design: .rounded))
+            .foregroundStyle(holidayTint(holiday))
+            .frame(width: 13, height: 13)
+            .background(theme.cardFill, in: Circle())
+            .overlay(Circle().strokeBorder(holidayTint(holiday).opacity(0.55), lineWidth: 0.8))
     }
 
     // MARK: - 统计小卡

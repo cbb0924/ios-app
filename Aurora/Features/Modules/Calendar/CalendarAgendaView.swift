@@ -268,6 +268,9 @@ struct CalendarAgendaView: View {
         if let badge = info.badgeText {
             subtitleParts.append(badge)
         }
+        if let holiday = ChinaHolidayCalendar.info(for: group.day) {
+            subtitleParts.append("\(holiday.badgeText) · \(holiday.detailText)")
+        }
         subtitleParts.append("\(group.items.count) 项")
         let title = (isToday ? "今天 · " : "") + "\(CalendarDate.monthDayText(group.day)) · \(CalendarDate.weekdayText(group.day))"
         let subtitle = subtitleParts.joined(separator: " · ")

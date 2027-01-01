@@ -423,6 +423,8 @@ struct CalendarMonthCell: Identifiable, Hashable {
     let lunarLabel: String
     /// 公历或农历节日 / 节气（非空时高亮显示）
     let festivalText: String?
+    /// 法定节假日放假（休）或调休补班（班）信息（未收录的日期为 nil）
+    let holiday: ChinaHolidayInfo?
 }
 
 /// 月历网格计算（App 月视图与桌面小组件共用，保证两边日期排列完全一致）
@@ -479,7 +481,8 @@ enum CalendarMonthGrid {
                     isToday: calendar.isDate(dayStart, inSameDayAs: today),
                     weekday: c.weekday ?? 1,
                     lunarLabel: lunarLabel,
-                    festivalText: festivalText
+                    festivalText: festivalText,
+                    holiday: ChinaHolidayCalendar.info(for: dayStart, calendar: calendar)
                 )
             )
         }
