@@ -36,7 +36,7 @@ struct CalendarDayDetail: View {
                             .foregroundStyle(theme.accent)
                             .monospacedDigit()
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("\(calendar.component(.year, from: date))年\(CalendarDate.monthDayText(date))")
+                            Text("\(String(calendar.component(.year, from: date)))年\(CalendarDate.monthDayText(date))")
                                 .font(.system(size: 17, weight: .bold, design: theme.fontDesign))
                                 .foregroundStyle(theme.textPrimary)
                             Text("\(CalendarDate.weekdayText(date)) · 农历\(info.lunarText)")

@@ -8,7 +8,8 @@ struct ChineseCalendarInfo: Equatable {
 
     // MARK: - 农历
 
-    /// 农历年（例如 2026）
+    /// 农历年：`Calendar(identifier: .chinese)` 给出的六十甲子序号（1...60，1 为甲子年），
+    /// 注意它不是公历年份（2026 对应 43），干支与生肖必须按甲子循环序号换算
     let lunarYear: Int
     /// 农历月（1...12）
     let lunarMonth: Int
@@ -95,12 +96,12 @@ struct ChineseCalendarInfo: Equatable {
         let monthName = isLeap ? "闰" + monthBase : monthBase
         let dayName = dayNames[lunarDay - 1]
 
-        // 干支与生肖：以公元 4 年为甲子年、鼠年作为起点循环
+        // 干支与生肖：`lunarYear` 是六十甲子序号（1 = 甲子），按 1 起始循环换算
         let stems = ["甲", "乙", "丙", "丁", "戊", "己", "庚", "辛", "壬", "癸"]
         let branches = ["子", "丑", "寅", "卯", "辰", "巳", "午", "未", "申", "酉", "戌", "亥"]
         let zodiacs = ["鼠", "牛", "虎", "兔", "龙", "蛇", "马", "羊", "猴", "鸡", "狗", "猪"]
-        let stemIndex = ((lunarYear - 4) % 10 + 10) % 10
-        let branchIndex = ((lunarYear - 4) % 12 + 12) % 12
+        let stemIndex = ((lunarYear - 1) % 10 + 10) % 10
+        let branchIndex = ((lunarYear - 1) % 12 + 12) % 12
         let ganZhi = stems[stemIndex] + branches[branchIndex]
         let zodiac = zodiacs[branchIndex]
 

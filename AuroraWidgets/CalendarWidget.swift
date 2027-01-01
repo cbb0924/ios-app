@@ -5,19 +5,25 @@ import WidgetKit
 
 /// 日历小组件专属配色（与 App 内日历模块的晨雾浅色 + 暖橙主题保持一致；扩展不引用主工程主题，故独立定义）
 enum CalendarWidgetStyle {
+    /// 主色：暖橙
     static let accent = Color(hex: 0xCE6A26)
+    /// 主色高光（品牌图标渐变起点）
+    static let accentBright = Color(hex: 0xE28A42)
+    /// 辅助色：雾蓝
     static let accentSoft = Color(hex: 0x5E8FD9)
     static let onAccent = Color(hex: 0xFFFFFF)
-    static let backgroundTop = Color(hex: 0xF8F9FD)
-    static let backgroundBottom = Color(hex: 0xEDF1F8)
-    static let textPrimary = Color(hex: 0x20293C)
-    static let textSecondary = Color(hex: 0x5F6C86)
-    static let textTertiary = Color(hex: 0x98A3BA)
-    static let chip = Color(hex: 0xE9EEF7)
+    static let backgroundTop = Color(hex: 0xFAFBFE)
+    static let backgroundBottom = Color(hex: 0xECF0F8)
+    static let textPrimary = Color(hex: 0x1E2738)
+    static let textSecondary = Color(hex: 0x5C6982)
+    static let textTertiary = Color(hex: 0x95A0B8)
+    static let chip = Color(hex: 0xE7EDF6)
+    /// 左右分栏的细分隔线
+    static let divider = Color(hex: 0x1E2738).opacity(0.08)
     /// 法定节假日「休」角标色
     static let holiday = Color(hex: 0xD94F5C)
     /// 调休补班「班」角标色
-    static let makeup = Color(hex: 0x5E8FD9)
+    static let makeup = Color(hex: 0x4F7FCB)
 }
 
 /// 本文件内的样式简写
@@ -86,15 +92,16 @@ enum CalendarWidgetData {
         return map
     }
 
-    /// 接下来最近的一项日程（含今天正在进行中的全天 / 跨天日程），最多向后找 14 天
-    static func nextOccurrence(
+    /// 接下来最近的若干项日程（未结束的全天 / 跨天日程与尚未结束的普通日程），按最近发生排序，最多向后找 14 天
+    static func upcomingOccurrences(
         after now: Date,
         snapshot: CalendarSharedSnapshot,
         withinDays days: Int = 14,
+        limit: Int = 2,
         calendar: Calendar = .current
-    ) -> CalendarOccurrence? {
+    ) -> [CalendarOccurrence] {
         let today = calendar.startOfDay(for: now)
-        guard let end = calendar.date(byAdding: .day, value: max(1, days), to: today) else { return nil }
+        guard let end = calendar.date(byAdding: .day, value: max(1, days), to: today) else { return [] }
         let list = snapshot.events.flatMap {
             $0.occurrences(from: today, to: end, limit: 40, calendar: calendar)
         }
@@ -104,9 +111,20 @@ enum CalendarWidgetData {
             }
             return occurrence.end > now
         }
-        return upcoming.min { lhs, rhs in
+        let ordered = upcoming.sorted { lhs, rhs in
             max(lhs.start, now) < max(rhs.start, now)
         }
+        return Array(ordered.prefix(max(0, limit)))
+    }
+
+    /// 接下来最近的一项日程（含今天正在进行中的全天 / 跨天日程）
+    static func nextOccurrence(
+        after now: Date,
+        snapshot: CalendarSharedSnapshot,
+        withinDays days: Int = 14,
+        calendar: Calendar = .current
+    ) -> CalendarOccurrence? {
+        upcomingOccurrences(after: now, snapshot: snapshot, withinDays: days, limit: 1, calendar: calendar).first
     }
 
     /// 事件行右侧的时间文案：全天 / 进行中（跨天延续到当天）/ 开始时间
@@ -121,12 +139,36 @@ enum CalendarWidgetData {
         return CalendarDate.timeText(occurrence.start)
     }
 
-    /// 下一项日程的日期时间文案，例如「1月3日 周六 09:00」或「1月1日 全天」
+    /// 下一项日程的日期时间文案，例如「1月3日 周六 09:00」或「1月3日 全天」
     static func nextText(for occurrence: CalendarOccurrence, calendar: Calendar = .current) -> String {
         if occurrence.event.isAllDay {
             return "\(CalendarDate.monthDayText(occurrence.start, calendar: calendar)) 全天"
         }
         return CalendarDate.dayTimeText(occurrence.start, calendar: calendar)
+    }
+
+    /// 相对当前的简短时间文案：今天 14:30 / 明天 09:00 / 后天 全天 / 1月5日 周二 09:00
+    static func relativeText(
+        for occurrence: CalendarOccurrence,
+        from now: Date,
+        calendar: Calendar = .current
+    ) -> String {
+        let nowDay = calendar.startOfDay(for: now)
+        let targetDay = calendar.startOfDay(for: occurrence.start)
+        let diff = calendar.dateComponents([.day], from: nowDay, to: targetDay).day ?? 0
+        let dayText: String
+        switch diff {
+        case ..<1:
+            dayText = "今天"
+        case 1:
+            dayText = "明天"
+        case 2:
+            dayText = "后天"
+        default:
+            dayText = "\(CalendarDate.monthDayText(targetDay, calendar: calendar)) \(CalendarDate.weekdayText(targetDay, calendar: calendar))"
+        }
+        if occurrence.event.isAllDay { return "\(dayText) 全天" }
+        return "\(dayText) \(CalendarDate.timeText(occurrence.start))"
     }
 }
 
@@ -195,16 +237,21 @@ struct CalendarWidgetView: View {
                     endPoint: .bottomTrailing
                 )
                 Circle()
-                    .fill(WStyle.accent.opacity(0.14))
-                    .frame(width: 140, height: 140)
-                    .blur(radius: 30)
-                    .offset(x: 84, y: -60)
+                    .fill(WStyle.accent.opacity(0.10))
+                    .frame(width: 150, height: 150)
+                    .blur(radius: 34)
+                    .offset(x: 86, y: -62)
+                Circle()
+                    .fill(WStyle.accentSoft.opacity(0.08))
+                    .frame(width: 130, height: 130)
+                    .blur(radius: 34)
+                    .offset(x: -78, y: 70)
             }
         }
         .widgetURL(URL(string: "aurora://module/calendar"))
     }
 
-    // MARK: - 小号
+    // MARK: - 小号（正方形）：顶部仅显示「日历」+ 节假日角标；下方日期 + 农历；底部日程或接下来
 
     private var smallView: some View {
         let day = calendar.component(.day, from: entry.date)
@@ -213,18 +260,27 @@ struct CalendarWidgetView: View {
         let info = ChineseCalendarInfo.info(for: entry.date)
         let holiday = ChinaHolidayCalendar.info(for: entry.date, calendar: calendar)
         let events = todayOccurrences
+        let upcoming = events.isEmpty ? nextItems(limit: 1) : []
 
-        return VStack(alignment: .leading, spacing: 4) {
-            headerBadge(holiday: holiday)
-            HStack(alignment: .center, spacing: 7) {
-                Text("\(day)")
-                    .font(.system(size: 36, weight: .heavy, design: .rounded))
-                    .foregroundStyle(WStyle.textPrimary)
-                    .minimumScaleFactor(0.8)
-                    .lineLimit(1)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(month)月 · \(weekday)")
-                        .font(.system(size: 10.5, weight: .semibold, design: .rounded))
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 5) {
+                brandMark(title: "日历")
+                Spacer(minLength: 4)
+                if let holiday {
+                    holidayPill(holiday, compact: true)
+                }
+            }
+
+            HStack(alignment: .center, spacing: 8) {
+                dayNumber(day, size: 40)
+                VStack(alignment: .leading, spacing: 1.5) {
+                    Text("\(String(month))月 · \(weekday)")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                        .foregroundStyle(WStyle.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    Text(info.ganZhiZodiac)
+                        .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(WStyle.textSecondary)
                         .lineLimit(1)
                     Text(lunarLine(info))
@@ -235,20 +291,35 @@ struct CalendarWidgetView: View {
                 }
                 Spacer(minLength: 0)
             }
-            Spacer(minLength: 0)
-            if events.isEmpty {
-                emptyPill("今天没有日程")
-            } else {
+            .padding(.top, 5)
+
+            Spacer(minLength: 4)
+
+            if !events.isEmpty {
                 VStack(alignment: .leading, spacing: 3) {
                     ForEach(Array(events.prefix(2))) { occurrence in
                         compactEventLine(occurrence, on: entry.date)
                     }
+                    if events.count > 2 {
+                        Text("还有 \(String(events.count - 2)) 项日程")
+                            .font(.system(size: 8.5, weight: .semibold))
+                            .foregroundStyle(WStyle.textTertiary)
+                            .lineLimit(1)
+                            .padding(.leading, 2)
+                    }
                 }
+            } else if let next = upcoming.first {
+                VStack(alignment: .leading, spacing: 3) {
+                    sectionTitle("接下来")
+                    upcomingLine(next)
+                }
+            } else {
+                emptyNote("今天没有日程", subtitle: "未来两周暂无安排")
             }
         }
     }
 
-    // MARK: - 中号
+    // MARK: - 中号（横向）：左侧日期卡，右侧今日日程；今天无日程时列出「接下来」
 
     private var mediumView: some View {
         let day = calendar.component(.day, from: entry.date)
@@ -257,43 +328,55 @@ struct CalendarWidgetView: View {
         let info = ChineseCalendarInfo.info(for: entry.date)
         let holiday = ChinaHolidayCalendar.info(for: entry.date, calendar: calendar)
         let events = todayOccurrences
+        let upcoming = events.isEmpty ? nextItems(limit: 2) : []
 
         return HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .leading, spacing: 5) {
-                headerBadge()
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 0) {
+                brandMark(title: "日历")
+                Spacer(minLength: 4)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text("\(day)")
-                        .font(.system(size: 42, weight: .heavy, design: .rounded))
-                        .foregroundStyle(WStyle.textPrimary)
-                        .minimumScaleFactor(0.8)
-                        .lineLimit(1)
+                    dayNumber(day, size: 40)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text("\(month)月 · \(weekday)")
-                            .font(.system(size: 11.5, weight: .semibold, design: .rounded))
+                        Text("\(String(month))月 · \(weekday)")
+                            .font(.system(size: 11.5, weight: .bold, design: .rounded))
                             .foregroundStyle(WStyle.textPrimary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                         Text(info.ganZhiZodiac)
                             .font(.system(size: 9, weight: .medium))
                             .foregroundStyle(WStyle.textSecondary)
                             .lineLimit(1)
                     }
                 }
+                Spacer(minLength: 4)
                 Text(lunarLine(info))
-                    .font(.system(size: 10.5, weight: .bold, design: .rounded))
+                    .font(.system(size: 10, weight: .bold, design: .rounded))
                     .foregroundStyle(WStyle.accent)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                    .minimumScaleFactor(0.72)
                 if let holiday {
                     holidayPill(holiday)
+                        .padding(.top, 4)
                 }
             }
-            .frame(width: 112, alignment: .leading)
+            .frame(width: 116, alignment: .leading)
 
-            VStack(alignment: .leading, spacing: 4) {
+            Rectangle()
+                .fill(WStyle.divider)
+                .frame(width: 1)
+                .padding(.vertical, 2)
+
+            VStack(alignment: .leading, spacing: 5) {
                 sectionLabel(title: "今日日程", count: events.count)
                 if events.isEmpty {
-                    emptyPill("今天没有日程")
+                    emptyNote("今天没有日程", subtitle: upcoming.isEmpty ? "未来两周暂无安排" : nil)
+                    if let first = upcoming.first {
+                        sectionTitle("接下来")
+                        upcomingLine(first)
+                        if upcoming.count > 1 {
+                            upcomingLine(upcoming[1])
+                        }
+                    }
                     Spacer(minLength: 0)
                 } else {
                     ForEach(Array(events.prefix(3))) { occurrence in
@@ -306,7 +389,7 @@ struct CalendarWidgetView: View {
         }
     }
 
-    // MARK: - 大号
+    // MARK: - 大号（正方形）：月历网格 + 今日日程
 
     private var largeView: some View {
         let cells = gridCells
@@ -321,16 +404,13 @@ struct CalendarWidgetView: View {
 
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
-                brandIcon
-                Text("日历 · Calendar")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(WStyle.textSecondary)
-                    .lineLimit(1)
+                brandMark(title: "日历")
                 if let holiday {
                     holidayPill(holiday)
                 }
                 Spacer(minLength: 0)
-                Text("\(year)年\(month)月")
+                // 用 String(...) 插值，避免 SwiftUI Text 把年份按数字格式化成「2,027」
+                Text("\(String(year))年\(String(month))月")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .foregroundStyle(WStyle.textPrimary)
             }
@@ -366,7 +446,7 @@ struct CalendarWidgetView: View {
                     }
                 }
                 if events.count > 2 {
-                    Text("还有 \(events.count - 2) 项日程，点击查看全部")
+                    Text("还有 \(String(events.count - 2)) 项日程，点击查看全部")
                         .font(.system(size: 8, weight: .medium))
                         .foregroundStyle(WStyle.textTertiary)
                         .lineLimit(1)
@@ -380,6 +460,17 @@ struct CalendarWidgetView: View {
     /// 当天（条目日期）的全部日程发生
     private var todayOccurrences: [CalendarOccurrence] {
         CalendarWidgetData.occurrences(on: entry.date, snapshot: entry.snapshot, calendar: calendar)
+    }
+
+    /// 接下来最近的若干项日程（今天无日程时用于填充卡片）
+    private func nextItems(limit: Int) -> [CalendarOccurrence] {
+        CalendarWidgetData.upcomingOccurrences(
+            after: entry.date,
+            snapshot: entry.snapshot,
+            withinDays: 14,
+            limit: limit,
+            calendar: calendar
+        )
     }
 
     /// 当前显示的月历网格（42 格，周一开始或周日开始跟随 App 设置）
@@ -405,61 +496,84 @@ struct CalendarWidgetView: View {
 
     // MARK: - 组件
 
-    private var brandIcon: some View {
+    /// 品牌图标：暖橙渐变圆角方块 + 白色日历符号
+    private func brandIcon(_ size: CGFloat = 17) -> some View {
         ZStack {
-            Circle()
-                .fill(LinearGradient(colors: [WStyle.accent, WStyle.accentSoft], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .frame(width: 20, height: 20)
+            RoundedRectangle(cornerRadius: size * 0.3, style: .continuous)
+                .fill(
+                    LinearGradient(
+                        colors: [WStyle.accentBright, WStyle.accent],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .frame(width: size, height: size)
             Image(systemName: "calendar")
-                .font(.system(size: 9.5, weight: .bold))
+                .font(.system(size: size * 0.52, weight: .bold))
                 .foregroundStyle(WStyle.onAccent)
         }
     }
 
-    /// 顶部品牌行；传入节假日信息时在右侧展示「休 / 班」角标
-    private func headerBadge(holiday: ChinaHolidayInfo? = nil) -> some View {
-        HStack(spacing: 6) {
-            brandIcon
-            Text("日历 · Calendar")
-                .font(.system(size: 10, weight: .semibold))
+    /// 顶部品牌行：图标 + 简洁的组件名「日历」（小号不显示英文，避免被截断）
+    private func brandMark(title: String) -> some View {
+        HStack(spacing: 5) {
+            brandIcon()
+            Text(title)
+                .font(.system(size: 10.5, weight: .semibold))
                 .foregroundStyle(WStyle.textSecondary)
                 .lineLimit(1)
-            Spacer(minLength: 0)
-            if let holiday {
-                Text("\(holiday.badgeText) · \(holiday.name)")
-                    .font(.system(size: 8, weight: .bold, design: .rounded))
-                    .foregroundStyle(holidayColor(holiday))
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(holidayColor(holiday).opacity(0.12), in: Capsule())
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
         }
     }
 
-    /// 节假日 / 调休补班胶囊标签（中号、大号使用）
-    private func holidayPill(_ holiday: ChinaHolidayInfo) -> some View {
-        Text("\(holiday.badgeText) · \(holiday.detailText)")
-            .font(.system(size: 8.5, weight: .bold, design: .rounded))
-            .foregroundStyle(holidayColor(holiday))
+    /// 大号日期数字
+    private func dayNumber(_ day: Int, size: CGFloat) -> some View {
+        Text(String(day))
+            .font(.system(size: size, weight: .heavy, design: .rounded))
+            .foregroundStyle(WStyle.textPrimary)
+            .minimumScaleFactor(0.8)
             .lineLimit(1)
-            .minimumScaleFactor(0.72)
-            .padding(.horizontal, 6)
-            .padding(.vertical, 2.5)
-            .background(holidayColor(holiday).opacity(0.12), in: Capsule())
+    }
+
+    /// 节假日 / 调休补班胶囊：彩色圆形「休 / 班」徽标 + 名称；compact 用短名称（如「元旦」）
+    private func holidayPill(_ holiday: ChinaHolidayInfo, compact: Bool = false) -> some View {
+        HStack(spacing: 3) {
+            Text(holiday.badgeText)
+                .font(.system(size: 7.5, weight: .heavy, design: .rounded))
+                .foregroundStyle(WStyle.onAccent)
+                .frame(width: 13, height: 13)
+                .background(holidayColor(holiday), in: Circle())
+            Text(verbatim: compact ? holiday.name : holiday.detailText)
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .foregroundStyle(holidayColor(holiday))
+                .lineLimit(1)
+                .minimumScaleFactor(0.72)
+        }
+        .padding(.leading, 2.5)
+        .padding(.trailing, 6)
+        .padding(.vertical, 2)
+        .background(holidayColor(holiday).opacity(0.12), in: Capsule())
     }
 
     private func holidayColor(_ holiday: ChinaHolidayInfo) -> Color {
         holiday.isHoliday ? WStyle.holiday : WStyle.makeup
     }
 
+    /// 小节标题（如「接下来」）
+    private func sectionTitle(_ title: String) -> some View {
+        Text(title)
+            .font(.system(size: 8.5, weight: .semibold))
+            .foregroundStyle(WStyle.textTertiary)
+            .lineLimit(1)
+    }
+
+    /// 日程分组标题：标题 + 数量（「2 项」/「无」）
     private func sectionLabel(title: String, count: Int) -> some View {
-        HStack(spacing: 5) {
+        let countText: String = count > 0 ? "\(String(count)) 项" : "无"
+        return HStack(spacing: 5) {
             Text(title)
                 .font(.system(size: 9, weight: .semibold))
                 .foregroundStyle(WStyle.textTertiary)
-            Text(count > 0 ? "\(count) 项" : "无")
+            Text(countText)
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .foregroundStyle(count > 0 ? WStyle.accent : WStyle.textTertiary)
             Spacer(minLength: 0)
@@ -473,6 +587,35 @@ struct CalendarWidgetView: View {
         return info.lunarText
     }
 
+    /// 空状态提示块：图标 + 文案胶囊，可带一行更小的副标题
+    private func emptyNote(_ title: String, subtitle: String? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 5) {
+                Image(systemName: "sparkles")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(WStyle.accent)
+                Text(title)
+                    .font(.system(size: 9.5, weight: .semibold))
+                    .foregroundStyle(WStyle.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+            }
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(WStyle.chip, in: Capsule())
+
+            if let subtitle {
+                Text(subtitle)
+                    .font(.system(size: 8.5, weight: .medium))
+                    .foregroundStyle(WStyle.textTertiary)
+                    .lineLimit(1)
+                    .padding(.leading, 3)
+            }
+        }
+    }
+
+    /// 单行空状态胶囊（大号使用）
     private func emptyPill(_ text: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: "sparkles")
@@ -497,17 +640,17 @@ struct CalendarWidgetView: View {
                 .fill(occurrence.event.category.color)
                 .frame(width: 3, height: 13)
             Text(occurrence.event.title)
-                .font(.system(size: 9.5, weight: .semibold, design: .rounded))
+                .font(.system(size: 10, weight: .semibold, design: .rounded))
                 .foregroundStyle(WStyle.textPrimary)
                 .lineLimit(1)
             Spacer(minLength: 0)
             Text(CalendarWidgetData.timeLabel(for: occurrence, on: day, calendar: calendar))
-                .font(.system(size: 8.5, weight: .bold, design: .rounded))
+                .font(.system(size: 9, weight: .bold, design: .rounded))
                 .foregroundStyle(WStyle.accent)
                 .lineLimit(1)
         }
         .padding(.horizontal, 6)
-        .padding(.vertical, 3)
+        .padding(.vertical, 3.5)
         .background(WStyle.chip, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
     }
 
@@ -516,14 +659,14 @@ struct CalendarWidgetView: View {
         HStack(spacing: 6) {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
                 .fill(occurrence.event.category.color)
-                .frame(width: 3, height: 20)
+                .frame(width: 3, height: 21)
             VStack(alignment: .leading, spacing: 1) {
                 Text(occurrence.event.title)
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .foregroundStyle(WStyle.textPrimary)
                     .lineLimit(1)
                 Text("\(CalendarWidgetData.timeLabel(for: occurrence, on: day, calendar: calendar)) · \(occurrence.event.category.title)")
-                    .font(.system(size: 8, weight: .medium))
+                    .font(.system(size: 8.5, weight: .medium))
                     .foregroundStyle(WStyle.textSecondary)
                     .lineLimit(1)
             }
@@ -534,17 +677,46 @@ struct CalendarWidgetView: View {
         .background(WStyle.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 
+    /// 「接下来」的日程条：分类色条 + 标题 + 相对时间（明天 09:00）与分类
+    private func upcomingLine(_ occurrence: CalendarOccurrence) -> some View {
+        HStack(spacing: 6) {
+            RoundedRectangle(cornerRadius: 2, style: .continuous)
+                .fill(occurrence.event.category.color)
+                .frame(width: 3, height: 21)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(occurrence.event.title)
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundStyle(WStyle.textPrimary)
+                    .lineLimit(1)
+                Text("\(relativeText(occurrence)) · \(occurrence.event.category.title)")
+                    .font(.system(size: 8.5, weight: .medium))
+                    .foregroundStyle(WStyle.textSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(WStyle.chip, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+    }
+
+    /// 下一项日程的相对时间文案
+    private func relativeText(_ occurrence: CalendarOccurrence) -> String {
+        CalendarWidgetData.relativeText(for: occurrence, from: entry.date, calendar: calendar)
+    }
+
     /// 月历单格：日期数字（今天渐变圆底）+ 农历 / 节日小字 + 日程分类圆点
     private func monthCell(_ cell: CalendarMonthCell, dots: [CalendarEventCategory]) -> some View {
         VStack(spacing: 0) {
-            Text("\(cell.dayNumber)")
+            Text(String(cell.dayNumber))
                 .font(.system(size: 10.5, weight: cell.isToday ? .heavy : (cell.isInMonth ? .semibold : .regular), design: .rounded))
                 .foregroundStyle(dayNumberColor(cell))
                 .frame(width: 16, height: 16)
                 .background {
                     if cell.isToday {
                         Circle().fill(
-                            LinearGradient(colors: [WStyle.accent, WStyle.accentSoft], startPoint: .topLeading, endPoint: .bottomTrailing)
+                            LinearGradient(colors: [WStyle.accentBright, WStyle.accent], startPoint: .topLeading, endPoint: .bottomTrailing)
                         )
                     }
                 }

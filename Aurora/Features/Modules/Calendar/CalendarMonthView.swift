@@ -174,7 +174,8 @@ struct CalendarMonthView: View {
             }
             Spacer(minLength: 0)
             VStack(spacing: 1) {
-                Text("\(monthComponents.year)年\(monthComponents.month)月")
+                // 用 String(...) 插值，避免 SwiftUI Text 把年份按数字格式化成「2,027」
+                Text("\(String(monthComponents.year))年\(String(monthComponents.month))月")
                     .font(.system(size: 17, weight: .bold, design: theme.fontDesign))
                     .foregroundStyle(theme.textPrimary)
                 Text("共 \(monthOccurrenceCount) 项日程")
