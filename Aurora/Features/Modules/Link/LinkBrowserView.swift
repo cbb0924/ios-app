@@ -47,7 +47,8 @@ final class LinkBrowserController: NSObject, ObservableObject {
         configuration.allowsInlineMediaPlayback = true
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        webView.allowsBackForwardNavigationGestures = true
+        // 关闭 WebKit 自带的整页边缘前进 / 后退手势，改由页面边缘的自定义手势接管（带边缘把柄指示）
+        webView.allowsBackForwardNavigationGestures = false
         webView.allowsLinkPreview = true
         webView.isOpaque = false
         webView.backgroundColor = .white
@@ -440,8 +441,9 @@ private struct LinkWebContainer: UIViewRepresentable {
 /// 外链内置浏览器页面（点击首页外链卡片后由导航栈压入）。
 ///
 /// 进入本页后模块底部页签栏会自动隐藏，网页区域一直延伸到屏幕底部；
-/// 顶部导航栏显示动态页面标题，右上角提供后退 / 前进 / 刷新(停止) 三个图标按钮，
-/// 不在网页上叠加任何遮挡内容的工具栏；页面顶部为加载进度条；
+/// 页面顶部为加载进度条，导航栏只保留返回按钮与动态页面标题，不再有前进 / 后退 / 刷新按钮：
+/// 这些操作全部改为边缘手势——左边缘向右滑松开后退、右边缘向左滑松开前进、
+/// 顶部边缘向下拉松开刷新（只在边缘窄条识别，不影响网页自身滑动，拖动时显示跟随手指位置的边缘把柄）；
 /// 每个站点可在配置里关闭「显示页眉」——关闭后隐藏整个导航栏，网页真正全屏显示
 /// （返回改用侧边栏「返回上一级 / 返回首页」）；
 /// 支持网页内文件上传（`<input type="file">`）与文件下载（完成后弹出系统分享面板）；
@@ -470,6 +472,20 @@ struct LinkBrowserView: View {
     var body: some View {
         LinkWebContainer(controller: controller)
             .background(Color.white)
+            .coordinateSpace(name: LinkBrowserGestureOverlay.coordinateSpaceName)
+            .overlay {
+                LinkBrowserGestureOverlay(
+                    onBack: {
+                        if controller.canGoBack { controller.goBack() }
+                    },
+                    onForward: {
+                        if controller.canGoForward { controller.goForward() }
+                    },
+                    onRefresh: {
+                        controller.reload()
+                    }
+                )
+            }
             .overlay {
                 if let message = controller.errorMessage {
                     errorOverlay(message)
@@ -487,41 +503,6 @@ struct LinkBrowserView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.visible, for: .navigationBar)
             .toolbar(showsHeader ? .visible : .hidden, for: .navigationBar)
-            .toolbar {
-                if showsHeader {
-                    ToolbarItemGroup(placement: .topBarTrailing) {
-                        Button {
-                            Haptics.selection()
-                            controller.goBack()
-                        } label: {
-                            Image(systemName: "chevron.left")
-                        }
-                        .disabled(!controller.canGoBack)
-                        .accessibilityLabel("后退")
-
-                        Button {
-                            Haptics.selection()
-                            controller.goForward()
-                        } label: {
-                            Image(systemName: "chevron.right")
-                        }
-                        .disabled(!controller.canGoForward)
-                        .accessibilityLabel("前进")
-
-                        Button {
-                            Haptics.selection()
-                            if controller.isLoading {
-                                controller.stop()
-                            } else {
-                                controller.reload()
-                            }
-                        } label: {
-                            Image(systemName: controller.isLoading ? "xmark" : "arrow.clockwise")
-                        }
-                        .accessibilityLabel(controller.isLoading ? "停止加载" : "刷新")
-                    }
-                }
-            }
             .tint(theme.accent)
             .onAppear { installBackHandler() }
             .onDisappear { removeBackHandler() }

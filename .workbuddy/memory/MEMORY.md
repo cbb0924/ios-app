@@ -29,3 +29,6 @@
 
 
 外链站点「显示页眉」设置（2027-01-01，1.0.9 (10)）：`ExternalLink` 新增 `showsHeader: Bool = true`（自定义 `init(from:)` 用 `decodeIfPresent` 兼容旧数据）；`LinkRuntime.addLink` 增 `showsHeader` 参数；`LinkEditorSheet` 新增「显示页眉」开关（`SidebarToggleRow`，图标 `menubar.rectangle`）；`DetailPayload` 新增通用字段 `showsHeader: Bool = true`（默认 true，`linkWeb(_:)` 传 `link.showsHeader`）；`LinkBrowserView` 按 `payload.showsHeader` 用 `.toolbar(showsHeader ? .visible : .hidden, for: .navigationBar)` 并只在显示时挂 `ToolbarItemGroup` 的三个按钮，隐藏时网页从状态栏下方全屏显示，返回依赖侧边栏「返回上一级 / 返回首页」与网页左右滑动手势。
+
+
+外链浏览器边缘手势（2027-01-01，1.0.10 (11)）：新增 `Aurora/Features/Modules/Link/LinkBrowserGestureOverlay.swift`（`LinkBrowserGestureOverlay`，坐标空间名 `link-browser-gesture-space`）——左边缘右滑松手 = `controller.goBack()`、右边缘左滑松手 = `goForward()`、顶部边缘下拉松手 = `reload()`；只在边缘 20pt 窄条热区（`Color.clear` + `contentShape` + `DragGesture(minimumDistance: 8, coordinateSpace: .named(...))`）识别，方向不符（贴边滚动网页）不计进度；拖动时贴边显示 `UnevenRoundedRectangle` 把柄（黑 0.62 → 越过阈值 72pt 变 `theme.accent`，左右把柄 y、顶部把柄 x 跟随手指 `value.location`），松手回弹后才执行。`LinkBrowserView` 删掉导航栏 `ToolbarItemGroup` 的前进/后退/刷新按钮，叠加该 overlay 并 `.coordinateSpace(name:)`；`LinkBrowserController` 的 `allowsBackForwardNavigationGestures` 改回 false（避免系统整页边缘手势冲突）。
