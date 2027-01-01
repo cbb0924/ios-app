@@ -41,8 +41,8 @@ targets:
       properties:
         CFBundleDisplayName: 小笼包
         CFBundleName: 小笼包
-        CFBundleShortVersionString: "1.0.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.0.1"
+        CFBundleVersion: "2"
         UILaunchScreen: {}
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -81,8 +81,8 @@ targets:
       path: AuroraWidgets/Info.plist
       properties:
         CFBundleDisplayName: 小笼包 小组件
-        CFBundleShortVersionString: "1.0.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.0.1"
+        CFBundleVersion: "2"
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
 
