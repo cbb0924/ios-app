@@ -83,6 +83,7 @@
 		92DA9E48B0717BEC408123B4 /* VaultRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD19F4FEE9B5BCBA5119A31 /* VaultRuntime.swift */; };
 		944B79AB538619492012FFCC /* VaultSidebarContent.swift in Sources */ = {isa = PBXBuildFile; fileRef = EEEC11C5523FB82F2AA32C0F /* VaultSidebarContent.swift */; };
 		948FA7504ED4E541DD85848F /* IslandWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C13C9194E0F2B09ABBBDFC /* IslandWidget.swift */; };
+		9ADAB839BE2E401839E6F7B7 /* LinkRefreshIndicator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 151A7AB0E6BF7E9C14E02F8D /* LinkRefreshIndicator.swift */; };
 		9FDD38F4D034BD941BAA9405 /* AuroraWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3CD536539F251B391C82D31E /* AuroraWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9FE3665FBE24A0970F65580A /* VaultDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6E2939FF777B23872A4F2D /* VaultDetailViews.swift */; };
 		A1B07CBD22BEB096E16A3F67 /* ChinaHoliday.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F27DF4D5FDE2233398ACD4 /* ChinaHoliday.swift */; };
@@ -119,6 +120,7 @@
 		CC86E1D2C21EABBF84E898C6 /* FocusRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 411B194C0878FA97517CC357 /* FocusRuntime.swift */; };
 		CF591137914FFA482D36C433 /* LinkRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4294A803E36F0E2A67D488 /* LinkRuntime.swift */; };
 		D07F7733843B4E186FD0F4AA /* IslandModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928D7121C9DCE11E8291BA40 /* IslandModuleView.swift */; };
+		D226BA30A6A8753D06E730BD /* LinkPopGestureBlocker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7010E0405CE36462E4A3D4FE /* LinkPopGestureBlocker.swift */; };
 		D2CF41121E0463CC44A6DE85 /* ModuleDailyWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE888A29812A1F055731CC3 /* ModuleDailyWidgets.swift */; };
 		D33785A5D74C5F9DBF1ED4B6 /* VaultModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6463FFAC99A10CB08C85206E /* VaultModuleView.swift */; };
 		D3DC931C28A5795332ECCE78 /* ModuleContainerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 826D717CE1904B3174CD66BC /* ModuleContainerView.swift */; };
@@ -170,6 +172,7 @@
 		0F5B3654428EC96B15B65D10 /* IslandMidnightRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandMidnightRefresh.swift; sourceTree = "<group>"; };
 		119B0570BDA7DF534257A45E /* AuroraWidgetsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraWidgetsBundle.swift; sourceTree = "<group>"; };
 		12F90D98ACEEB95BB55C5C21 /* SparklineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SparklineView.swift; sourceTree = "<group>"; };
+		151A7AB0E6BF7E9C14E02F8D /* LinkRefreshIndicator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkRefreshIndicator.swift; sourceTree = "<group>"; };
 		16810A456A43604C5849F0EB /* AppEnvironment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppEnvironment.swift; sourceTree = "<group>"; };
 		1688FD06298DA7FDC279A8FB /* IslandViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandViews.swift; sourceTree = "<group>"; };
 		19A430DB1B9A2B1AFC706BAA /* SidebarPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarPanel.swift; sourceTree = "<group>"; };
@@ -224,6 +227,7 @@
 		6785ADE42A24A7091B5993CD /* SidebarComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarComponents.swift; sourceTree = "<group>"; };
 		6E4294A803E36F0E2A67D488 /* LinkRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkRuntime.swift; sourceTree = "<group>"; };
 		6F33A08C37077A29A50BD701 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		7010E0405CE36462E4A3D4FE /* LinkPopGestureBlocker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkPopGestureBlocker.swift; sourceTree = "<group>"; };
 		72957088CB1F0A22504080C5 /* IslandPreviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandPreviewView.swift; sourceTree = "<group>"; };
 		72D322900798AD596933353E /* SidebarOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidebarOverlay.swift; sourceTree = "<group>"; };
 		7B6ED4A6ED09DFD014F28663 /* LinkHomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkHomeView.swift; sourceTree = "<group>"; };
@@ -410,6 +414,8 @@
 				43B588EFCE7954B9D226917B /* LinkMeView.swift */,
 				9CAA9634B4A4DD0F537A541A /* LinkModels.swift */,
 				D1B5DA65546EC8C454690F37 /* LinkModuleView.swift */,
+				7010E0405CE36462E4A3D4FE /* LinkPopGestureBlocker.swift */,
+				151A7AB0E6BF7E9C14E02F8D /* LinkRefreshIndicator.swift */,
 				6E4294A803E36F0E2A67D488 /* LinkRuntime.swift */,
 				BA2687BE2642BF2A94090297 /* LinkSidebarContent.swift */,
 			);
@@ -762,6 +768,8 @@
 				01BF74670EBF5C947035D1B2 /* LinkMeView.swift in Sources */,
 				832E8547B96FAEBCDB1E917A /* LinkModels.swift in Sources */,
 				1DCE5EC2E2E7432CF114827D /* LinkModuleView.swift in Sources */,
+				D226BA30A6A8753D06E730BD /* LinkPopGestureBlocker.swift in Sources */,
+				9ADAB839BE2E401839E6F7B7 /* LinkRefreshIndicator.swift in Sources */,
 				CF591137914FFA482D36C433 /* LinkRuntime.swift in Sources */,
 				72B3D3BDBF1ED59C16A7D3B3 /* LinkSidebarContent.swift in Sources */,
 				B56D36FE063C9359E174E713 /* LiveActivityController.swift in Sources */,
