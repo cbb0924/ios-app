@@ -149,6 +149,22 @@ struct CalendarMeView: View {
                     Divider().overlay(theme.cardBorder)
                     SidebarInfoRow(symbol: "bell.fill", title: "已预约提醒", value: "\(runtime.scheduledReminderCount) 条")
                     SidebarInfoRow(symbol: "checkmark.shield.fill", title: "系统通知权限", value: authStatusText)
+                    SidebarInfoRow(
+                        symbol: "square.grid.2x2.fill",
+                        title: "桌面组件数据共享",
+                        value: CalendarSharedStore.isSharedContainerAvailable ? "已开启" : "未开启"
+                    )
+                    if CalendarSharedStore.isSharedContainerAvailable {
+                        Text("日程与偏好会实时写入 App Group 共享容器，桌面小组件刷新后即可看到最新日程。")
+                            .font(theme.font(.caption2))
+                            .foregroundStyle(theme.textTertiary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    } else {
+                        Text("当前安装包的签名未保留 App Group（group.com.cbb0924.aurora）权限，桌面小组件读不到本机日程，只能显示日期、农历与节假日。用支持 App Groups 的开发者证书（付费 Apple Developer 账号）重签同一份 IPA 即可恢复；重签后无需修改任何设置。")
+                            .font(theme.font(.caption2))
+                            .foregroundStyle(theme.danger)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     Text("提醒使用普通本地通知，由系统按时触发（App 不在前台也会弹出），不需要 App 在后台常驻，也不占用系统闹钟。最多预约未来 60 天内的 50 条提醒；重复日程会在每次打开日历、回到前台或零点后台刷新时自动向后续排。可在系统设置中随时关闭通知。")
                         .font(theme.font(.caption2))
                         .foregroundStyle(theme.textTertiary)

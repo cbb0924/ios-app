@@ -540,24 +540,51 @@ struct CalendarSharedSnapshot: Codable {
 
 /// 主 App 与小组件之间的共享存储。
 ///
-/// 优先写入 App Group 共享容器（`group.com.cbb0924.aurora`），未配置 App Group 的安装环境
-/// 自动回退到各自的标准 `UserDefaults`：小组件仍能正常显示日期、月历与农历节气，只是不包含自定义日程。
+/// 主 App 每次修改日程 / 偏好后写入共享快照，小组件时间线提供者读取该快照渲染。
+/// 共享通道优先使用 App Group 容器（`group.com.cbb0924.aurora`）：
+/// - 文件 `calendar-snapshot.json`：原子写入，跨进程立即可见（小组件读取略过 `UserDefaults` 的缓存层）；
+/// - App Group `UserDefaults`：兼容旧版本已写入的数据；
+/// - 标准 `UserDefaults`：未配置 App Group 的安装环境自动回退，此时小组件仍能显示日期 / 月历 / 农历，
+///   只是读不到自定义日程（可在日历「我的」页查看共享状态）。
 enum CalendarSharedStore {
     static let appGroupID = "group.com.cbb0924.aurora"
     private static let storageKey = "aurora.calendar.snapshot.v1"
+    private static let fileName = "calendar-snapshot.json"
+
+    /// App Group 共享容器是否可用（签名未保留 App Groups 权限时为 false）
+    static var isSharedContainerAvailable: Bool {
+        containerURL != nil
+    }
+
+    /// App Group 容器目录
+    private static var containerURL: URL? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
+    }
+
+    /// App Group 容器内的快照文件（原子写入，跨进程即时可见）
+    private static var snapshotFileURL: URL? {
+        containerURL?.appendingPathComponent(fileName)
+    }
 
     private static var sharedDefaults: UserDefaults? {
         UserDefaults(suiteName: appGroupID)
     }
 
+    /// 写入共享快照：App Group 文件 + App Group 偏好 + 本机标准偏好（回退用）
     static func save(_ snapshot: CalendarSharedSnapshot) {
         guard let data = try? JSONEncoder().encode(snapshot) else { return }
+        if let fileURL = snapshotFileURL {
+            try? data.write(to: fileURL, options: [.atomic])
+        }
         sharedDefaults?.set(data, forKey: storageKey)
         UserDefaults.standard.set(data, forKey: storageKey)
     }
 
+    /// 读取共享快照：按「App Group 文件 → App Group 偏好 → 标准偏好」顺序取第一份可解码的数据
     static func load() -> CalendarSharedSnapshot {
+        let fileData = snapshotFileURL.flatMap { try? Data(contentsOf: $0) }
         let candidates: [Data?] = [
+            fileData,
             sharedDefaults?.data(forKey: storageKey),
             UserDefaults.standard.data(forKey: storageKey)
         ]

@@ -20,6 +20,18 @@ enum AppChangelog {
 
     static let entries: [AppChangelogEntry] = [
         AppChangelogEntry(
+            id: "2027-01-01-calendar-widget-sync-fix",
+            dateText: "2027-01-01",
+            title: "修复桌面日历小组件不及时显示日程的问题（配置 App Group 实时共享）",
+            items: [
+                "根因：工程此前没有配置 App Group 权限，主 App 写入的日程快照只留在自己的沙盒里，桌面小组件在独立进程中读不到，只能显示日期 / 农历 / 节假日。现为主 App 与小组件扩展同时添加 App Group（group.com.cbb0924.aurora）权限并接入工程配置。",
+                "共享快照改为写入 App Group 容器的 calendar-snapshot.json（原子写入），跨进程立即可见；同时保留 App Group 与标准 UserDefaults 回退，兼容旧版数据。",
+                "增删改日程、切换偏好后立即刷新组件；App 退到后台（即将回到桌面）时再写一次快照并刷新，避免系统在前台期间合并 / 延后刷新请求；回前台与跨零点同样刷新，并加一次全部时间线刷新兜底。",
+                "日历「我的 → 提醒」新增「桌面组件数据共享」状态：若安装包经免费签名后 App Group 权限被剥离，会明确提示需用支持 App Groups 的开发者证书重签，重签后无需任何设置。",
+                "版本号升至 1.0.4 (5)。"
+            ]
+        ),
+        AppChangelogEntry(
             id: "2027-01-01-calendar-widget-polish",
             dateText: "2027-01-01",
             title: "日历桌面小组件改版：信息更完整、排版更清爽；修复年份带逗号与干支生肖错误",

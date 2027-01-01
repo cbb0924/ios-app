@@ -14,7 +14,8 @@ extension Notification.Name {
 /// 日历模块运行时。
 ///
 /// 负责日程的增删改、月 / 日视图的日程展开、本地通知提醒、桌面小组件快照与跨天检测。
-/// - 所有日程保存在本机（`ModuleDataStore`），同时写入共享快照供桌面小组件使用；
+/// - 所有日程保存在本机（`ModuleDataStore`），同时写入 App Group 共享容器（`CalendarSharedStore`）
+///   供桌面小组件实时读取；每次增删改、进入后台、回到前台、跨天都会立即刷新组件时间线；
 /// - 提醒通过 `CalendarReminderScheduler` 生成并由系统本地通知按时触发，不依赖 App 后台常驻；
 /// - 计时器与通知监听全部登记到 `BaseModuleRuntime`，切换模块时会被一次性终止。
 @MainActor
@@ -121,7 +122,20 @@ final class CalendarRuntime: BaseModuleRuntime {
         }
         register(observer: token)
 
-        // 3) 启动时重排一次提醒（不弹权限框），并预约零点后台刷新
+        // 3) 退到后台（即将回到桌面）时再写一次快照并刷新组件：
+        //    WidgetKit 的 reload 在主 App 前台时会被系统延后，切到桌面时补一次能保证卡片立刻显示最新日程
+        let backgroundToken = NotificationCenter.default.addObserver(
+            forName: UIApplication.didEnterBackgroundNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.handleEnterBackground()
+            }
+        }
+        register(observer: backgroundToken)
+
+        // 4) 启动时重排一次提醒（不弹权限框），并预约零点后台刷新
         publishSnapshot()
         reloadWidgets()
         syncReminders(requestPermission: false)
@@ -147,6 +161,13 @@ final class CalendarRuntime: BaseModuleRuntime {
             reloadWidgets()
             syncReminders(requestPermission: false)
         }
+    }
+
+    /// 进入后台：补写一次共享快照并刷新桌面组件（主 App 前台期间的 reload 可能被系统合并延后）
+    private func handleEnterBackground() {
+        checkDayChange()
+        publishSnapshot()
+        reloadWidgets()
     }
 
     /// 回到前台：校正“今天”，重写共享快照并刷新提醒 / 桌面组件的滚动窗口
@@ -175,6 +196,8 @@ final class CalendarRuntime: BaseModuleRuntime {
         for kind in CalendarMidnightRefresh.widgetKinds {
             WidgetCenter.shared.reloadTimelines(ofKind: kind)
         }
+        // 兜底：连同其它模块的卡片一起请求刷新，避免系统合并 / 缓存导致日历卡片停在旧快照
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// 按当前日程重新生成并登记提醒
