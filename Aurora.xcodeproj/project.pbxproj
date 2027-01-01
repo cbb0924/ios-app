@@ -111,6 +111,7 @@
 		BE99284DBA5AD5F0A128D63A /* AuroraActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B0AD33438E39047684B083FB /* AuroraActivityAttributes.swift */; };
 		BEFDC21D2115B3181021790A /* SidebarSettingSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE358876B00DFE5540C40AFA /* SidebarSettingSection.swift */; };
 		BF76C286C96FDD2809068458 /* LinkEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E26A41ADE49EC1EEDF6D57BF /* LinkEditorSheet.swift */; };
+		C2AB5CDDE85FE08EF0283B56 /* LinkBrowserGestureOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = A41169D5656A02A9EA26B445 /* LinkBrowserGestureOverlay.swift */; };
 		C612E505091B1A651191AF70 /* CalendarAgendaView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25B736C790CD37A0D5CEAC58 /* CalendarAgendaView.swift */; };
 		C7618FE5659DBC427DCFD144 /* IslandRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 581165A710BDB6A29FB8260D /* IslandRuntime.swift */; };
 		C7967CD70BB6578A4011A27E /* CalendarModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C9DF1A89B44464A4175617 /* CalendarModels.swift */; };
@@ -245,6 +246,7 @@
 		9CAA9634B4A4DD0F537A541A /* LinkModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkModels.swift; sourceTree = "<group>"; };
 		A078D712EDB91254FB4C65EB /* Aurora.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Aurora.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A33189164F2DE019CD6489C0 /* CalendarSidebarContent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarSidebarContent.swift; sourceTree = "<group>"; };
+		A41169D5656A02A9EA26B445 /* LinkBrowserGestureOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkBrowserGestureOverlay.swift; sourceTree = "<group>"; };
 		A65BFA9AB7E7FFD4D478384F /* CalendarWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarWidget.swift; sourceTree = "<group>"; };
 		A727EA0F4341DCD71CCB56D0 /* AuroraButtons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraButtons.swift; sourceTree = "<group>"; };
 		AADC563D80995D808A6C7C77 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -400,6 +402,7 @@
 		6FC8E2F9E9741903633DD48A /* Link */ = {
 			isa = PBXGroup;
 			children = (
+				A41169D5656A02A9EA26B445 /* LinkBrowserGestureOverlay.swift */,
 				2224008ED1EE923D465F3BF9 /* LinkBrowserView.swift */,
 				B5A099B937BB142716FE322C /* LinkConfigView.swift */,
 				E26A41ADE49EC1EEDF6D57BF /* LinkEditorSheet.swift */,
@@ -751,6 +754,7 @@
 				AF412052E5EAAA3F45E4A666 /* IslandStudioView.swift in Sources */,
 				20822D8AAB9E179A8CAFB27A /* IslandViews.swift in Sources */,
 				AFAC5BE430AA00D5200CDABA /* LaunchPreferenceSection.swift in Sources */,
+				C2AB5CDDE85FE08EF0283B56 /* LinkBrowserGestureOverlay.swift in Sources */,
 				57E1A2AF21B749FD436DC2C0 /* LinkBrowserView.swift in Sources */,
 				1E259288697D7211D8086BD4 /* LinkConfigView.swift in Sources */,
 				BF76C286C96FDD2809068458 /* LinkEditorSheet.swift in Sources */,
