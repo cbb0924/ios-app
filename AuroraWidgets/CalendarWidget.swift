@@ -3,17 +3,17 @@ import WidgetKit
 
 // MARK: - 样式
 
-/// 日历小组件专属配色（与 App 内日历模块的墨蓝夜空 + 暖橙主题保持一致；扩展不引用主工程主题，故独立定义）
+/// 日历小组件专属配色（与 App 内日历模块的晨雾浅色 + 暖橙主题保持一致；扩展不引用主工程主题，故独立定义）
 enum CalendarWidgetStyle {
-    static let accent = Color(hex: 0xFFB454)
-    static let accentSoft = Color(hex: 0x6FA8FF)
-    static let onAccent = Color(hex: 0x141C2E)
-    static let backgroundTop = Color(hex: 0x0B1222)
-    static let backgroundBottom = Color(hex: 0x18233C)
-    static let textPrimary = Color(hex: 0xF4F7FF)
-    static let textSecondary = Color(hex: 0xA7B6D4)
-    static let textTertiary = Color(hex: 0x7183A6)
-    static let chip = Color.white.opacity(0.09)
+    static let accent = Color(hex: 0xCE6A26)
+    static let accentSoft = Color(hex: 0x5E8FD9)
+    static let onAccent = Color(hex: 0xFFFFFF)
+    static let backgroundTop = Color(hex: 0xF8F9FD)
+    static let backgroundBottom = Color(hex: 0xEDF1F8)
+    static let textPrimary = Color(hex: 0x20293C)
+    static let textSecondary = Color(hex: 0x5F6C86)
+    static let textTertiary = Color(hex: 0x98A3BA)
+    static let chip = Color(hex: 0xE9EEF7)
 }
 
 /// 本文件内的样式简写
@@ -191,7 +191,7 @@ struct CalendarWidgetView: View {
                     endPoint: .bottomTrailing
                 )
                 Circle()
-                    .fill(WStyle.accent.opacity(0.22))
+                    .fill(WStyle.accent.opacity(0.14))
                     .frame(width: 140, height: 140)
                     .blur(radius: 30)
                     .offset(x: 84, y: -60)
@@ -565,12 +565,12 @@ struct CalendarDailyWidgetView: View {
                     endPoint: .bottomTrailing
                 )
                 Circle()
-                    .fill(WStyle.accent.opacity(0.22))
+                    .fill(WStyle.accent.opacity(0.14))
                     .frame(width: 130, height: 130)
                     .blur(radius: 28)
                     .offset(x: 78, y: -56)
                 Circle()
-                    .fill(WStyle.accentSoft.opacity(0.14))
+                    .fill(WStyle.accentSoft.opacity(0.12))
                     .frame(width: 110, height: 110)
                     .blur(radius: 30)
                     .offset(x: -66, y: 70)

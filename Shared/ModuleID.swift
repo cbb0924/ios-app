@@ -64,7 +64,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var accentHex: UInt32 {
         switch self {
         case .focus: return 0x5B5BF6
-        case .calendar: return 0xFFB454
+        case .calendar: return 0xCE6A26
         case .vault: return 0xAA7A2F
         case .island: return 0xF2608E
         }
@@ -74,7 +74,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var secondaryHex: UInt32 {
         switch self {
         case .focus: return 0x9B7BFF
-        case .calendar: return 0x6FA8FF
+        case .calendar: return 0x5E8FD9
         case .vault: return 0x7E5D25
         case .island: return 0x36C3AA
         }
@@ -84,14 +84,14 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var onAccentHex: UInt32 {
         switch self {
         case .focus: return 0xFFFFFF
-        case .calendar: return 0x141C2E
+        case .calendar: return 0xFFFFFF
         case .vault: return 0xFFFFFF
         case .island: return 0xFFFFFF
         }
     }
 
-    /// 模块是否采用深色外观
-    var isDark: Bool { self == .calendar }
+    /// 模块是否采用深色外观（四个模块均使用浅色外观）
+    var isDark: Bool { false }
 
     /// 该模块的底部页签集合
     var tabs: [ModuleTab] {

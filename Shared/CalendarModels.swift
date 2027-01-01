@@ -38,15 +38,15 @@ enum CalendarEventCategory: String, CaseIterable, Codable, Identifiable, Hashabl
         }
     }
 
-    /// 标识色（十六进制）
+    /// 标识色（十六进制）——按浅色卡片背景调深，保证圆点、文字与标签清晰可读
     var accentHex: UInt32 {
         switch self {
-        case .work: return 0x6FA8FF
-        case .life: return 0x5FD39B
-        case .study: return 0xFFB454
-        case .health: return 0xFF7A8A
-        case .anniversary: return 0xF48BD8
-        case .other: return 0xA99BFF
+        case .work: return 0x4C8AE8
+        case .life: return 0x2FAE7C
+        case .study: return 0xE08A2E
+        case .health: return 0xE26278
+        case .anniversary: return 0xC96BB8
+        case .other: return 0x8173E0
         }
     }
 
