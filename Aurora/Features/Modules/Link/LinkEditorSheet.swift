@@ -3,7 +3,7 @@ import SwiftUI
 /// 新建 / 编辑外链弹层。
 ///
 /// 顶部实时预览卡片效果；可设置名称、网址、备注、图标、配色、是否置顶
-/// 与打开网页时是否显示浏览器页眉（顶部「返回 + 标题 + 前进 / 后退 / 刷新」那一行）。
+/// 与打开网页时是否显示浏览器页眉（顶部「返回 + 标题」那一行）。
 /// 保存后由 `LinkRuntime` 规范化网址、落盘并同步到首页卡片网格。
 struct LinkEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -310,13 +310,13 @@ struct LinkEditorSheet: View {
 
     // MARK: - 页眉开关
 
-    /// 每个站点单独配置：打开网页时是否显示浏览器自带的页眉（返回 + 标题 + 前进 / 后退 / 刷新一行）
+    /// 每个站点单独配置：打开网页时是否显示浏览器自带的页眉（返回 + 标题一行）
     private var headerSection: some View {
         AuroraCard(padding: 14) {
             SidebarToggleRow(
                 symbol: "menubar.rectangle",
                 title: "显示页眉",
-                subtitle: "打开网页时显示顶部「返回 + 标题 + 后退 / 前进 / 刷新」一行；关闭后网页全屏显示，返回请用侧边栏",
+                subtitle: "打开网页时显示顶部「返回 + 标题」一行；关闭后网页全屏显示，返回可用左右边缘向内滑或侧边栏",
                 isOn: $showsHeader
             )
         }

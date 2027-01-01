@@ -3,7 +3,7 @@ import SwiftUI
 /// 外链模块根视图：三页签（首页 / 配置 / 我的）+ 悬浮页签栏 + 模块专属侧边栏。
 ///
 /// 进入内置浏览器页面（`.linkWeb`）时隐藏底部页签栏，让网页铺满下方空间；
-/// 浏览器的后退 / 前进 / 刷新按钮放在顶部导航栏右上角，不遮挡网页内容。
+/// 浏览器的返回 / 刷新全部由边缘与下拉手势完成，不遮挡网页内容。
 struct LinkModuleView: View {
     @EnvironmentObject private var router: ModuleRouter
     @ObservedObject var runtime: LinkRuntime

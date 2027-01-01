@@ -22,7 +22,7 @@ struct ExternalLink: Identifiable, Hashable, Codable {
     var secondaryHex: UInt32
     /// 是否置顶到首页最前
     var isPinned: Bool
-    /// 打开网页时是否显示浏览器页眉（导航栏：返回按钮 + 页面标题 + 后退 / 前进 / 刷新按钮一行）
+    /// 打开网页时是否显示浏览器页眉（导航栏：返回按钮 + 页面标题一行）
     var showsHeader: Bool
     /// 创建时间
     var createdAt: Date

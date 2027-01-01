@@ -1,23 +1,20 @@
 import SwiftUI
 
-/// 外链内置浏览器的边缘手势层。
+/// 外链内置浏览器的边缘「返回上一级」手势层。
 ///
-/// 只在屏幕边缘的窄条内识别拖动，中间区域完全留给网页自己滚动 / 点击，
-/// 不会影响网页内置的滑动操作：
-/// - 左边缘向右滑（松手且越过阈值）：后退
-/// - 右边缘向左滑（松手且越过阈值）：前进
-/// - 顶部边缘向下拉（松手且越过阈值）：刷新
+/// 只在屏幕左右边缘的窄条内识别向内拖动，中间区域完全留给网页自己滚动 / 点击：
+/// - 左边缘向右滑（松手且越过阈值）：网页后退上一级
+/// - 右边缘向左滑（松手且越过阈值）：同样后退上一级（已去掉前进手势）
 ///
-/// 拖动过程中在对应边缘、跟随手指当前 y 坐标（顶部刷新跟随 x 坐标）显示半透明把柄，
-/// 越过阈值时把柄变为主题色并给出轻触觉；松手后才真正执行动作，未达阈值只回弹不执行。
+/// 拖动过程中在贴着手指 y 坐标的那一侧弹出磨砂玻璃胶囊把手：胶囊从屏幕边缘滑出，
+/// 内部圆环的进度随拖动距离填充，越过阈值时圆环闭合、变成就绪态并给出轻触觉；
+/// 松手后才执行后退，未达阈值只回弹不执行。网页没有上一页时把手显示为灰色不可用态。
 struct LinkBrowserGestureOverlay: View {
 
-    /// 后退（左边缘右滑）
+    /// 当前网页是否可以后退（决定把手是否显示为可用状态）
+    let canGoBack: Bool
+    /// 后退上一级
     let onBack: () -> Void
-    /// 前进（右边缘左滑）
-    let onForward: () -> Void
-    /// 刷新（顶部边缘下拉）
-    let onRefresh: () -> Void
 
     @Environment(\.auroraTheme) private var theme
 
@@ -25,32 +22,33 @@ struct LinkBrowserGestureOverlay: View {
     static let coordinateSpaceName = "link-browser-gesture-space"
 
     /// 边缘热区厚度：只占屏幕边缘向内这一小条，避免影响网页中部滑动
-    private let zoneThickness: CGFloat = 20
+    private let zoneThickness: CGFloat = 22
     /// 松手触发动作所需的拖动距离
-    private let triggerDistance: CGFloat = 72
+    private let triggerDistance: CGFloat = 68
+    /// 把手胶囊尺寸
+    private let handleSize = CGSize(width: 46, height: 118)
 
     /// 当前正在进行的边缘手势（nil 表示没有）
-    @State private var activeMode: EdgeMode?
+    @State private var activeEdge: Edge?
     /// 拖动进度（0...1，到达 1 即达到触发阈值）
     @State private var progress: CGFloat = 0
-    /// 手指当前位置（用于把柄跟随 y / x 坐标）
-    @State private var fingerLocation: CGPoint = .zero
+    /// 手指当前 y 坐标（用于把手纵向跟随手指）
+    @State private var fingerY: CGFloat = 0
     /// 是否已经越过阈值（用来只触发一次触觉）
     @State private var didCrossThreshold = false
 
-    private enum EdgeMode: Equatable {
-        case back, forward, refresh
+    private enum Edge: Equatable {
+        case leading, trailing
     }
 
     var body: some View {
         GeometryReader { proxy in
-            ZStack(alignment: .topLeading) {
-                // 三个边缘热区：只覆盖边缘窄条，中部触摸直接穿透给下面的 WebView
-                sideZone(.back, size: proxy.size, alignment: .leading)
-                sideZone(.forward, size: proxy.size, alignment: .trailing)
-                topZone(size: proxy.size)
+            ZStack {
+                // 左右两个边缘热区：只覆盖边缘窄条，中部触摸直接穿透给下面的 WebView
+                sideZone(.leading, size: proxy.size)
+                sideZone(.trailing, size: proxy.size)
 
-                // 拖动指示把柄（不接收触摸）
+                // 拖动指示把手（不接收触摸）
                 indicator(in: proxy.size)
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
@@ -59,66 +57,47 @@ struct LinkBrowserGestureOverlay: View {
 
     // MARK: - 边缘热区
 
-    /// 左右两侧的竖向热区
-    private func sideZone(_ mode: EdgeMode, size: CGSize, alignment: Alignment) -> some View {
+    private func sideZone(_ edge: Edge, size: CGSize) -> some View {
         Color.clear
             .frame(width: zoneThickness, height: size.height)
             .contentShape(Rectangle())
-            .gesture(dragGesture(mode))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: alignment)
-    }
-
-    /// 顶部横向热区（下拉刷新）
-    private func topZone(size: CGSize) -> some View {
-        Color.clear
-            .frame(width: size.width, height: zoneThickness)
-            .contentShape(Rectangle())
-            .gesture(dragGesture(.refresh))
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .gesture(dragGesture(edge))
+            .frame(
+                maxWidth: .infinity,
+                maxHeight: .infinity,
+                alignment: edge == .leading ? .leading : .trailing
+            )
     }
 
     // MARK: - 拖动处理
 
-    private func dragGesture(_ mode: EdgeMode) -> some Gesture {
+    private func dragGesture(_ edge: Edge) -> some Gesture {
         DragGesture(minimumDistance: 8, coordinateSpace: .named(Self.coordinateSpaceName))
             .onChanged { value in
                 let dx = value.translation.width
                 let dy = value.translation.height
-                let distance: CGFloat
-                let isDirectionValid: Bool
+                // 朝屏幕内侧的位移（左边缘向右为正，右边缘向左为正）
+                let inward = edge == .leading ? dx : -dx
 
-                switch mode {
-                case .back:
-                    isDirectionValid = dx > 0 && dx >= abs(dy) * 0.8
-                    distance = dx
-                case .forward:
-                    isDirectionValid = dx < 0 && -dx >= abs(dy) * 0.8
-                    distance = -dx
-                case .refresh:
-                    isDirectionValid = dy > 0 && dy >= abs(dx) * 0.8
-                    distance = dy
-                }
-
-                // 方向不对（例如贴着边缘上下滚动网页）：不显示指示、不记录进度
-                guard isDirectionValid else {
-                    if activeMode == mode {
-                        activeMode = nil
+                // 方向不对（例如贴着边缘上下滚动网页）：不显示把手、不记录进度
+                guard inward > 0, inward >= abs(dy) * 0.8 else {
+                    if activeEdge == edge {
+                        activeEdge = nil
                         progress = 0
                         didCrossThreshold = false
                     }
                     return
                 }
 
-                let clamped = min(max(distance / triggerDistance, 0), 1)
-                withAnimation(.interactiveSpring(response: 0.22, dampingFraction: 0.82)) {
-                    activeMode = mode
-                    progress = clamped
-                    fingerLocation = value.location
-                }
+                // 拖动为直接跟手操作，不做隐式动画，避免把手滞后于手指
+                let clamped = min(inward / triggerDistance, 1)
+                activeEdge = edge
+                progress = clamped
+                fingerY = value.location.y
 
                 if clamped >= 1, !didCrossThreshold {
                     didCrossThreshold = true
-                    Haptics.impact(.light)
+                    if canGoBack { Haptics.impact(.light) }
                 } else if clamped < 1, didCrossThreshold {
                     didCrossThreshold = false
                 }
@@ -126,121 +105,101 @@ struct LinkBrowserGestureOverlay: View {
             .onEnded { value in
                 let dx = value.translation.width
                 let dy = value.translation.height
-                let triggered: Bool
-                switch mode {
-                case .back:
-                    triggered = dx >= triggerDistance && dx >= abs(dy) * 0.8
-                case .forward:
-                    triggered = -dx >= triggerDistance && -dx >= abs(dy) * 0.8
-                case .refresh:
-                    triggered = dy >= triggerDistance && dy >= abs(dx) * 0.8
-                }
+                let inward = edge == .leading ? dx : -dx
+                let triggered = inward >= triggerDistance
+                    && inward >= abs(dy) * 0.8
+                    && activeEdge == edge
+                    && canGoBack
 
-                let shouldTrigger = triggered && activeMode == mode
                 didCrossThreshold = false
-                // 松手：把柄先回弹消失，再执行动作
-                withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
-                    activeMode = nil
-                    progress = 0
-                }
-                guard shouldTrigger else { return }
+                dismissHandle(for: edge)
+                guard triggered else { return }
                 Haptics.impact(.medium)
-                switch mode {
-                case .back:
-                    onBack()
-                case .forward:
-                    onForward()
-                case .refresh:
-                    onRefresh()
-                }
+                onBack()
             }
     }
 
-    // MARK: - 指示把柄
-
-    @ViewBuilder
-    private func indicator(in size: CGSize) -> some View {
-        if let mode = activeMode, progress > 0 {
-            let ready = progress >= 1
-            switch mode {
-            case .back:
-                sideHandle(symbol: "chevron.right", edge: .leading, size: size, ready: ready)
-            case .forward:
-                sideHandle(symbol: "chevron.left", edge: .trailing, size: size, ready: ready)
-            case .refresh:
-                topHandle(size: size, ready: ready)
+    /// 松手后让把手按弹簧滑出屏幕，动画结束后再清掉状态
+    private func dismissHandle(for edge: Edge) {
+        withAnimation(.spring(response: 0.34, dampingFraction: 0.82)) {
+            progress = 0
+        }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 380_000_000)
+            if activeEdge == edge, progress == 0 {
+                activeEdge = nil
             }
         }
     }
 
-    /// 左右把柄：贴边露出，中心 y 跟随手指当前 y 坐标
-    private func sideHandle(
-        symbol: String,
-        edge: HorizontalEdge,
-        size: CGSize,
-        ready: Bool
-    ) -> some View {
-        let width: CGFloat = 30
-        let height: CGFloat = 96
-        let corner: CGFloat = 26
-        let reveal = width * progress
-        let margin: CGFloat = 16
-        let minY = height / 2 + margin
-        let maxY = max(minY, size.height - height / 2 - margin)
-        let centerY = min(max(fingerLocation.y, minY), maxY)
+    // MARK: - 指示把手
 
-        let radii: RectangleCornerRadii = edge == .leading
-            ? RectangleCornerRadii(topLeading: 0, bottomLeading: 0, bottomTrailing: corner, topTrailing: corner)
-            : RectangleCornerRadii(topLeading: corner, bottomLeading: corner, bottomTrailing: 0, topTrailing: 0)
-        let centerX: CGFloat = edge == .leading ? reveal - width / 2 : size.width - reveal + width / 2
-
-        return UnevenRoundedRectangle(cornerRadii: radii, style: .continuous)
-            .fill(ready ? AnyShapeStyle(theme.accent) : AnyShapeStyle(Color.black.opacity(0.62)))
-            .frame(width: width, height: height)
-            .overlay {
-                Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .bold))
-                    .foregroundStyle(.white)
-                    .scaleEffect(ready ? 1.08 : 0.9)
-                    .animation(.spring(response: 0.24, dampingFraction: 0.7), value: ready)
-            }
-            .shadow(color: Color.black.opacity(0.22), radius: 10, x: 0, y: 4)
-            .position(x: centerX, y: centerY)
-            .allowsHitTesting(false)
+    @ViewBuilder
+    private func indicator(in size: CGSize) -> some View {
+        if let edge = activeEdge, progress > 0 {
+            handle(edge: edge, in: size)
+                .allowsHitTesting(false)
+        }
     }
 
-    /// 顶部把柄：贴顶露出，中心 x 跟随手指当前 x 坐标
-    private func topHandle(size: CGSize, ready: Bool) -> some View {
-        let width: CGFloat = 104
-        let height: CGFloat = 30
-        let corner: CGFloat = 24
-        let reveal = height * progress
-        let margin: CGFloat = 16
-        let minX = width / 2 + margin
-        let maxX = max(minX, size.width - width / 2 - margin)
-        let centerX = min(max(fingerLocation.x, minX), maxX)
-        let centerY = reveal - height / 2
+    /// 贴边弹出的磨砂玻璃胶囊：圆环进度 + 返回箭头，中心 y 跟随手指
+    private func handle(edge: Edge, in size: CGSize) -> some View {
+        let ready = progress >= 1 && canGoBack
+        let width = handleSize.width
+        let height = handleSize.height
+        let inset: CGFloat = 10
+        // 胶囊从屏幕外侧滑入，最终停在距离边缘 inset 的位置
+        let startCenter: CGFloat = -width / 2 - 6
+        let endCenter: CGFloat = inset + width / 2
+        let leadingCenter = startCenter + (endCenter - startCenter) * progress
+        let centerX = edge == .leading ? leadingCenter : size.width - leadingCenter
+        let margin: CGFloat = 18
+        let minY = height / 2 + margin
+        let maxY = max(minY, size.height - height / 2 - margin)
+        let centerY = min(max(fingerY, minY), maxY)
 
-        let radii = RectangleCornerRadii(
-            topLeading: 0,
-            bottomLeading: corner,
-            bottomTrailing: corner,
-            topTrailing: 0
-        )
+        return ZStack {
+            // 玻璃胶囊底
+            Capsule(style: .continuous)
+                .fill(.regularMaterial)
+                .overlay(
+                    Capsule(style: .continuous)
+                        .strokeBorder(Color.white.opacity(0.55), lineWidth: 0.8)
+                )
+                .shadow(color: Color.black.opacity(0.18), radius: 16, x: 0, y: 8)
 
-        return UnevenRoundedRectangle(cornerRadii: radii, style: .continuous)
-            .fill(ready ? AnyShapeStyle(theme.accent) : AnyShapeStyle(Color.black.opacity(0.62)))
-            .frame(width: width, height: height)
-            .overlay {
-                Image(systemName: "arrow.clockwise")
-                    .font(.system(size: 15, weight: .bold))
+            // 圆形进度环 + 返回箭头
+            ZStack {
+                Circle()
+                    .stroke(Color.primary.opacity(0.1), lineWidth: 2.5)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(ringColor(ready: ready), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Circle()
+                    .fill(circleStyle)
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 12, weight: .heavy))
                     .foregroundStyle(.white)
-                    .rotationEffect(.degrees(progress * 180))
-                    .scaleEffect(ready ? 1.08 : 0.92)
-                    .animation(.spring(response: 0.24, dampingFraction: 0.7), value: ready)
             }
-            .shadow(color: Color.black.opacity(0.22), radius: 10, x: 0, y: 4)
-            .position(x: centerX, y: centerY)
-            .allowsHitTesting(false)
+            .frame(width: 34, height: 34)
+        }
+        .frame(width: width, height: height)
+        .scaleEffect(ready ? 1.05 : 1)
+        .opacity(min(1, progress / 0.22))
+        .animation(.spring(response: 0.28, dampingFraction: 0.72), value: ready)
+        .position(x: centerX, y: centerY)
+    }
+
+    /// 圆环颜色：可用时为主题色，不可用（没有上一页）时为灰色
+    private func ringColor(ready: Bool) -> Color {
+        guard canGoBack else { return Color.primary.opacity(0.3) }
+        return ready ? theme.accent : theme.accent.opacity(0.85)
+    }
+
+    /// 内圆填充：可用时为主题渐变，不可用时为灰色
+    private var circleStyle: AnyShapeStyle {
+        guard canGoBack else { return AnyShapeStyle(Color.primary.opacity(0.35)) }
+        return AnyShapeStyle(theme.gradient)
     }
 }

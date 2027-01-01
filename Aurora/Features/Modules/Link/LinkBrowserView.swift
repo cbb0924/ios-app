@@ -8,9 +8,10 @@ import WebKit
 
 /// 内置移动浏览器控制器。
 ///
-/// 持有 `WKWebView` 实例并把加载进度、前进 / 后退可用性、页面标题与错误信息
+/// 持有 `WKWebView` 实例并把加载进度、后退可用性、页面标题与错误信息
 /// 通过 `@Published` 发布给 SwiftUI；同时处理 `target="_blank"`、非 http(s) 链接、
-/// 加载失败、网页内的文件上传（`<input type="file">`）与文件下载。
+/// 加载失败、网页内的文件上传（`<input type="file">`）与文件下载，
+/// 并监听网页滚动视图的偏移实现顶部下拉刷新状态。
 @MainActor
 final class LinkBrowserController: NSObject, ObservableObject {
 
@@ -20,14 +21,26 @@ final class LinkBrowserController: NSObject, ObservableObject {
     @Published private(set) var isLoading = false
     @Published private(set) var progress: Double = 0
     @Published private(set) var canGoBack = false
-    @Published private(set) var canGoForward = false
     @Published private(set) var pageTitle: String = ""
     @Published private(set) var currentHost: String = ""
     @Published private(set) var errorMessage: String?
     @Published private(set) var failedURLString: String?
+    /// 顶部下拉刷新进度（0...1，1 表示已达到触发阈值）
+    @Published private(set) var pullProgress: CGFloat = 0
+    /// 是否正在执行下拉刷新（指示器显示转圈，直到本次加载结束）
+    @Published private(set) var isRefreshing = false
 
     /// 下载或文件选择失败时的提示文案（界面弹 Toast 后调用 `clearDownloadFailure()` 清空）
     @Published private(set) var downloadFailure: String?
+
+    /// 触发下拉刷新所需的拉动距离
+    private let refreshThreshold: CGFloat = 70
+    /// 本次下拉刷新开始时间（用于保证指示器最短展示时间）
+    private var refreshStartedAt: Date?
+    /// 本次下拉刷新是否真的启动过加载
+    private var refreshSawLoading = false
+    /// 下拉过程中是否已经越过阈值（用来只触发一次轻触觉）
+    private var didPullCrossThreshold = false
 
     private let initialAddress: String
     private var cancellables = Set<AnyCancellable>()
@@ -59,6 +72,7 @@ final class LinkBrowserController: NSObject, ObservableObject {
         webView.navigationDelegate = self
         webView.uiDelegate = self
         bindState(of: webView)
+        bindPullToRefresh()
         load(address)
     }
 
@@ -68,7 +82,15 @@ final class LinkBrowserController: NSObject, ObservableObject {
     private func bindState(of webView: WKWebView) {
         webView.publisher(for: \.isLoading)
             .receive(on: RunLoop.main)
-            .sink { [weak self] value in self?.isLoading = value }
+            .sink { [weak self] value in
+                guard let self else { return }
+                self.isLoading = value
+                if value {
+                    if self.isRefreshing { self.refreshSawLoading = true }
+                } else {
+                    self.finishRefreshingIfNeeded()
+                }
+            }
             .store(in: &cancellables)
 
         webView.publisher(for: \.estimatedProgress)
@@ -79,11 +101,6 @@ final class LinkBrowserController: NSObject, ObservableObject {
         webView.publisher(for: \.canGoBack)
             .receive(on: RunLoop.main)
             .sink { [weak self] value in self?.canGoBack = value }
-            .store(in: &cancellables)
-
-        webView.publisher(for: \.canGoForward)
-            .receive(on: RunLoop.main)
-            .sink { [weak self] value in self?.canGoForward = value }
             .store(in: &cancellables)
 
         webView.publisher(for: \.title)
@@ -113,16 +130,10 @@ final class LinkBrowserController: NSObject, ObservableObject {
         webView.load(URLRequest(url: url))
     }
 
-    /// 后退
+    /// 后退上一级
     func goBack() {
         guard webView.canGoBack else { return }
         webView.goBack()
-    }
-
-    /// 前进
-    func goForward() {
-        guard webView.canGoForward else { return }
-        webView.goForward()
     }
 
     /// 刷新当前页面；如果上一次加载失败，则重新加载失败的地址
@@ -147,6 +158,97 @@ final class LinkBrowserController: NSObject, ObservableObject {
     /// 清空下载失败提示
     func clearDownloadFailure() {
         downloadFailure = nil
+    }
+
+    // MARK: - 顶部下拉刷新
+
+    /// 监听网页滚动视图的拖动与偏移：只有网页已经在最顶部、继续往下拉出现回弹时才计入刷新进度，
+    /// 所以正常滚动网页不会误触发，也不会影响网页内部的滑动操作。
+    private func bindPullToRefresh() {
+        let scrollView = webView.scrollView
+        // 内容不足一屏的网页也允许在顶部下拉触发刷新
+        scrollView.alwaysBounceVertical = true
+        // 监听拖动结束（松手 / 取消）来结算刷新，比 KVO isDragging 更可靠
+        scrollView.panGestureRecognizer.addTarget(self, action: #selector(handlePanGesture(_:)))
+
+        // contentOffset 的 KVO 在主线程同步回调，这里不再切线程，保证进度与手指同帧
+        scrollView.publisher(for: \.contentOffset)
+            .sink { [weak self] _ in self?.updatePullProgress() }
+            .store(in: &cancellables)
+    }
+
+    /// 网页滚动视图的拖动手势状态变化：手指松开（或手势被取消）时结算下拉刷新
+    @objc private func handlePanGesture(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .ended, .cancelled, .failed:
+            endPull()
+        default:
+            break
+        }
+    }
+
+    /// 手指按住拖动时，按顶部回弹距离更新下拉进度（松手回弹 / 惯性滑动期间不更新）
+    private func updatePullProgress() {
+        let scrollView = webView.scrollView
+        guard !isRefreshing, scrollView.isDragging else { return }
+        // 静止时 contentOffset.y == -adjustedContentInset.top，超出部分即顶部回弹距离
+        let overscroll = -(scrollView.contentOffset.y + scrollView.adjustedContentInset.top)
+        let next = min(max(overscroll, 0) / refreshThreshold, 1)
+        guard abs(next - pullProgress) > 0.001 else { return }
+        pullProgress = next
+
+        if next >= 1, !didPullCrossThreshold {
+            didPullCrossThreshold = true
+            Haptics.impact(.light)
+        } else if next < 1, didPullCrossThreshold {
+            didPullCrossThreshold = false
+        }
+    }
+
+    /// 松手：达到阈值就开始刷新，否则把下拉进度弹回 0
+    private func endPull() {
+        guard !isRefreshing else { return }
+        didPullCrossThreshold = false
+        if pullProgress >= 1 {
+            beginRefreshing()
+        } else if pullProgress > 0 {
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.82)) {
+                pullProgress = 0
+            }
+        }
+    }
+
+    /// 松手触发刷新：保留顶部指示器并重新加载当前网页
+    private func beginRefreshing() {
+        Haptics.impact(.medium)
+        isRefreshing = true
+        refreshSawLoading = false
+        refreshStartedAt = Date()
+        pullProgress = 0
+        reload()
+        // 兜底：若 reload 没能启动加载（例如地址异常），0.8 秒后自动收起指示器
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard let self, self.isRefreshing, !self.refreshSawLoading, !self.webView.isLoading else { return }
+            withAnimation(.easeOut(duration: 0.22)) { self.isRefreshing = false }
+        }
+    }
+
+    /// 本次刷新加载结束后收起指示器（保留最短展示时间，避免一闪而过）
+    private func finishRefreshingIfNeeded() {
+        guard isRefreshing else { return }
+        let elapsed = Date().timeIntervalSince(refreshStartedAt ?? Date())
+        let remaining = max(0, 0.5 - elapsed)
+        Task { @MainActor [weak self] in
+            if remaining > 0 {
+                try? await Task.sleep(nanoseconds: UInt64(remaining * 1_000_000_000))
+            }
+            guard let self, self.isRefreshing, !self.webView.isLoading else { return }
+            self.refreshSawLoading = false
+            withAnimation(.easeOut(duration: 0.22)) {
+                self.isRefreshing = false
+            }
+        }
     }
 
     // MARK: - 错误处理
@@ -442,10 +544,12 @@ private struct LinkWebContainer: UIViewRepresentable {
 ///
 /// 进入本页后模块底部页签栏会自动隐藏，网页区域一直延伸到屏幕底部；
 /// 页面顶部为加载进度条，导航栏只保留返回按钮与动态页面标题，不再有前进 / 后退 / 刷新按钮：
-/// 这些操作全部改为边缘手势——左边缘向右滑松开后退、右边缘向左滑松开前进、
-/// 顶部边缘向下拉松开刷新（只在边缘窄条识别，不影响网页自身滑动，拖动时显示跟随手指位置的边缘把柄）；
+/// - 左右两侧边缘向中间滑（松手越过阈值）都是「返回上一级」（网页后退），已去掉前进；
+/// - 在网页最顶部继续往下拉（松手越过阈值）刷新当前网页，顶部显示磨砂玻璃刷新胶囊；
+/// 两种手势都只在屏幕边缘窄条 / 网页顶部回弹时识别，不影响网页自身滚动与点击；
+/// 页面同时关闭系统整页侧滑返回，避免有页眉时右滑直接退出网页回到模块首页；
 /// 每个站点可在配置里关闭「显示页眉」——关闭后隐藏整个导航栏，网页真正全屏显示
-/// （返回改用侧边栏「返回上一级 / 返回首页」）；
+/// （返回仍可用边缘手势或侧边栏「返回上一级 / 返回首页」）；
 /// 支持网页内文件上传（`<input type="file">`）与文件下载（完成后弹出系统分享面板）；
 /// 加载失败时在页面中央展示错误卡片与「重新加载」按钮。
 struct LinkBrowserView: View {
@@ -472,24 +576,26 @@ struct LinkBrowserView: View {
     var body: some View {
         LinkWebContainer(controller: controller)
             .background(Color.white)
+            // 关闭系统整页侧滑返回：页面自己的左右边缘手势才是「返回上一级」
+            .background(LinkPopGestureBlocker())
             .coordinateSpace(name: LinkBrowserGestureOverlay.coordinateSpaceName)
             .overlay {
                 LinkBrowserGestureOverlay(
-                    onBack: {
-                        if controller.canGoBack { controller.goBack() }
-                    },
-                    onForward: {
-                        if controller.canGoForward { controller.goForward() }
-                    },
-                    onRefresh: {
-                        controller.reload()
-                    }
+                    canGoBack: controller.canGoBack,
+                    onBack: { controller.goBack() }
                 )
             }
             .overlay {
                 if let message = controller.errorMessage {
                     errorOverlay(message)
                 }
+            }
+            .overlay(alignment: .top) {
+                LinkRefreshIndicator(
+                    progress: controller.pullProgress,
+                    isRefreshing: controller.isRefreshing
+                )
+                .padding(.top, 10)
             }
             .overlay(alignment: .top) {
                 if controller.isLoading {
