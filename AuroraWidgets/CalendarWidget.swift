@@ -260,7 +260,7 @@ struct CalendarWidgetView: View {
 
         return HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
-                headerBadge
+                headerBadge()
                 Spacer(minLength: 0)
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text("\(day)")
