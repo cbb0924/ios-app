@@ -342,7 +342,10 @@ extension LinkBrowserController: WKUIDelegate {
         return nil
     }
 
-    /// 网页里的 `<input type="file">`：弹出系统文件选择器，把选中的文件交回网页
+    /// 网页里的 `<input type="file">`：弹出系统文件选择器，把选中的文件交回网页。
+    ///
+    /// 该代理方法由 WebKit 在 iOS 18.4 起提供，低版本系统上网页的文件输入框仍然无法唤起选择器。
+    @available(iOS 18.4, *)
     func webView(
         _ webView: WKWebView,
         runOpenPanelWith parameters: WKOpenPanelParameters,
