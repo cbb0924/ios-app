@@ -4,9 +4,9 @@
 1. 代码结构工整、层次分明：视图 / 运行时 / 服务 / 模型 / 设计系统各归其位；公共复用放 Core 或 Features/Common；每个文件只做一件事。新增 Swift 文件要确认 XcodeGen 的 `project.yml` sources 能自动包含（按目录通配）。
 2. 中文注释：类型、关键方法、复杂逻辑写中文文档注释；UI 文案用简体中文。
 3. 模块隔离：Focus / Calendar / Vault / Island 的视图、主题、Runtime、数据存储互相独立，不直接引用彼此内部类型；跨模块交互只通过 AppEnvironment / ModuleRouter。所有后台资源（Timer、Task、Combine 订阅、通知监听、Live Activity）必须登记到 BaseModuleRuntime，切换模块时 shutdown() 一次性清空并销毁旧视图树。
-4. 每次改完：git commit → 推送到 origin main → 等 GitHub Actions 构建 → 下载生成的未签名 IPA 到本地 dist/ 并交付。本机（Windows）SSH 到 github.com 不通，origin 已改为 HTTPS（`https://github.com/cbb0924/ios-app.git`）；直连 git push 偶发 502 时改用 GitHub Git Data API 推送脚本。
+4. 每次改完：git commit → 推送到 origin main → 等 GitHub Actions 构建 → 下载生成的未签名 IPA 到本地 dist/ 并交付（只下载 IPA；工程文件由 CI 自动回写，见规则 6，不要手动再提交同步工程文件）。本机（Windows）SSH 到 github.com 不通，origin 已改为 HTTPS（`https://github.com/cbb0924/ios-app.git`）；直连 git push 偶发 502 时改用 GitHub Git Data API 推送脚本。
 5. 更新记录（2026-12-31 用户要求）：每次更新改动都要写进更新记录 —— 在 `Aurora/Core/Models/AppChangelog.swift` 的 `AppChangelog.entries` 最前面追加一条（日期 + 标题 + 条目），四个模块「我的」页签的「更新记录」卡片会自动展示。
-6. IDEA 识别：仓库需保留共享的 `UniAppIos.iml` + `.idea/modules.xml` / `vcs.xml` / `misc.xml`（`.gitignore` 只忽略 workspace.xml 等个人文件）；`Aurora.xcodeproj` 与 `Aurora/Info.plist`、`AuroraWidgets/Info.plist` 已入库（由 CI 的 `Aurora-xcodeproj` artifact 同步），新增 / 删除源文件后需用 XcodeGen 重新生成工程并同步。IntelliJ IDEA 2023.3 + Windows 没有 Swift / iOS 工具链，只能浏览编辑，不能本地编译，构建仍走 CI。
+6. IDEA 识别：仓库需保留共享的 `UniAppIos.iml` + `.idea/modules.xml` / `vcs.xml` / `misc.xml`（`.gitignore` 只忽略 workspace.xml 等个人文件）；`Aurora.xcodeproj` 与 `Aurora/Info.plist`、`AuroraWidgets/Info.plist` 已入库。**工程文件由 CI 自动回写**（2027-01-01 优化）：工作流在 `xcodegen generate` 后自动把 pbxproj / 两份 Info.plist 提交回 main（提交信息 `chore: 自动同步 XcodeGen 工程文件 [skip ci]`，用 GITHUB_TOKEN 推送不触发新构建），本地不再需要下载 `Aurora-xcodeproj` artifact 手动同步，也不要再手动提交「chore: 同步 XcodeGen 工程」造成二次构建；新增 / 删除源文件只需改 `project.yml` 或目录文件，推送后 CI 会自己生成并回写。IntelliJ IDEA 2023.3 + Windows 没有 Swift / iOS 工具链，只能浏览编辑，不能本地编译，构建仍走 CI。
 7. 仅改文档不打 IPA（2026-12-31 用户要求）：只改文档 / 规则 / IDE 与 CI 配置（`*.md` / `docs/` / `.workbuddy/` / `.github/` / `.idea/` / `*.iml` / `LICENSE` / `.gitignore`）不触发 GitHub Actions 打包，也不用下载 IPA；工作流已用 `paths-ignore` 跳过。改到 Swift 代码 / 资源 / `project.yml` 才照常构建并下载 IPA。`workflow_dispatch` 可手动强制构建。修这条规则时注意：改工作流文件本身的提交同样被 `.github/**` 忽略，不会再误触发一次构建。
 
 ## 项目信息
