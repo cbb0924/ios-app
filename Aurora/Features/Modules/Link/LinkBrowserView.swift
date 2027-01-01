@@ -439,8 +439,9 @@ private struct LinkWebContainer: UIViewRepresentable {
 
 /// 外链内置浏览器页面（点击首页外链卡片后由导航栈压入）。
 ///
-/// 进入本页后模块底部页签栏会自动隐藏，网页区域一直延伸到页面底部工具栏上方；
-/// 顶部为加载进度条与动态页面标题，底部工具栏提供后退 / 前进 / 刷新(停止)；
+/// 进入本页后模块底部页签栏会自动隐藏，网页区域一直延伸到屏幕底部；
+/// 顶部导航栏显示动态页面标题，右上角提供后退 / 前进 / 刷新(停止) 三个图标按钮，
+/// 不在网页上叠加任何遮挡内容的工具栏；页面顶部为加载进度条；
 /// 支持网页内文件上传（`<input type="file">`）与文件下载（完成后弹出系统分享面板）；
 /// 加载失败时在页面中央展示错误卡片与「重新加载」按钮。
 struct LinkBrowserView: View {
@@ -462,37 +463,65 @@ struct LinkBrowserView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ZStack {
-                LinkWebContainer(controller: controller)
+        LinkWebContainer(controller: controller)
+            .background(Color.white)
+            .overlay {
                 if let message = controller.errorMessage {
                     errorOverlay(message)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .top) {
                 if controller.isLoading {
                     progressBar
                 }
             }
+            .background(Color.white.ignoresSafeArea())
+            // 去掉底部工具栏后让网页一直铺到屏幕底边，由 WebView 自身的滚动安全区保证内容不被 Home 指示条盖住
+            .ignoresSafeArea(edges: .bottom)
+            .navigationTitle(navTitle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button {
+                        Haptics.selection()
+                        controller.goBack()
+                    } label: {
+                        Image(systemName: "chevron.left")
+                    }
+                    .disabled(!controller.canGoBack)
+                    .accessibilityLabel("后退")
 
-            browserToolbar
-                .padding(.horizontal, 22)
-                .padding(.top, 8)
-                .padding(.bottom, 8)
-        }
-        .background(Color.white.ignoresSafeArea())
-        .navigationTitle(navTitle)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
-        .tint(theme.accent)
-        .onAppear { installBackHandler() }
-        .onDisappear { removeBackHandler() }
-        .onChange(of: controller.downloadFailure) { _, message in
-            guard let message else { return }
-            env.toast.show(message, symbol: "exclamationmark.triangle.fill")
-            controller.clearDownloadFailure()
-        }
+                    Button {
+                        Haptics.selection()
+                        controller.goForward()
+                    } label: {
+                        Image(systemName: "chevron.right")
+                    }
+                    .disabled(!controller.canGoForward)
+                    .accessibilityLabel("前进")
+
+                    Button {
+                        Haptics.selection()
+                        if controller.isLoading {
+                            controller.stop()
+                        } else {
+                            controller.reload()
+                        }
+                    } label: {
+                        Image(systemName: controller.isLoading ? "xmark" : "arrow.clockwise")
+                    }
+                    .accessibilityLabel(controller.isLoading ? "停止加载" : "刷新")
+                }
+            }
+            .tint(theme.accent)
+            .onAppear { installBackHandler() }
+            .onDisappear { removeBackHandler() }
+            .onChange(of: controller.downloadFailure) { _, message in
+                guard let message else { return }
+                env.toast.show(message, symbol: "exclamationmark.triangle.fill")
+                controller.clearDownloadFailure()
+            }
     }
 
     // MARK: - 侧边栏「返回上一级」拦截
@@ -527,69 +556,6 @@ struct LinkBrowserView: View {
         .frame(height: 2.5)
         .animation(.easeOut(duration: 0.2), value: controller.progress)
         .allowsHitTesting(false)
-    }
-
-    // MARK: - 底部浏览器工具栏
-
-    private var browserToolbar: some View {
-        HStack(spacing: 4) {
-            toolbarButton(
-                symbol: "chevron.left",
-                title: "后退",
-                isEnabled: controller.canGoBack,
-                action: { controller.goBack() }
-            )
-            toolbarButton(
-                symbol: "chevron.right",
-                title: "前进",
-                isEnabled: controller.canGoForward,
-                action: { controller.goForward() }
-            )
-            toolbarButton(
-                symbol: controller.isLoading ? "xmark" : "arrow.clockwise",
-                title: controller.isLoading ? "停止" : "刷新",
-                isEnabled: true,
-                action: {
-                    if controller.isLoading {
-                        controller.stop()
-                    } else {
-                        controller.reload()
-                    }
-                }
-            )
-        }
-        .padding(.horizontal, 8)
-        .padding(.vertical, 6)
-        .background(theme.tabBarFill.opacity(0.97), in: Capsule())
-        .overlay(Capsule().strokeBorder(theme.cardBorder, lineWidth: 1))
-        .shadow(color: theme.shadowColor, radius: theme.shadowRadius, x: 0, y: 8)
-    }
-
-    private func toolbarButton(
-        symbol: String,
-        title: String,
-        isEnabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button {
-            guard isEnabled else { return }
-            Haptics.selection()
-            action()
-        } label: {
-            VStack(spacing: 3) {
-                Image(systemName: symbol)
-                    .font(.system(size: 16, weight: .semibold))
-                Text(title)
-                    .font(.system(size: 10, weight: .semibold))
-            }
-            .foregroundStyle(isEnabled ? theme.accent : theme.textTertiary.opacity(0.5))
-            .frame(maxWidth: .infinity)
-            .frame(height: 42)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!isEnabled)
-        .accessibilityLabel(title)
     }
 
     // MARK: - 加载失败
