@@ -26,3 +26,6 @@
 
 
 外链浏览器工具栏改版（2027-01-01，1.0.8 (9)）：去掉 `LinkBrowserView` 底部悬浮工具栏（`browserToolbar` / `toolbarButton` 已删），后退 / 前进 / 刷新(停止) 改为 `.toolbar { ToolbarItemGroup(placement: .topBarTrailing) }` 三个 SF Symbol 图标按钮（`chevron.left` / `chevron.right` / `arrow.clockwise` ↔ 加载中 `xmark`，`disabled` 跟随 `canGoBack` / `canGoForward`）；导航栏 `.toolbarBackground(.visible)` 常显材质，页面主体直接是 `LinkWebContainer` + `.ignoresSafeArea(edges: .bottom)`，进度条与错误卡改为 overlay，网页铺满到底部；进入 `.linkWeb` 隐藏 `AuroraTabBar` 的逻辑仍在 `LinkModuleView`。
+
+
+外链站点「显示页眉」设置（2027-01-01，1.0.9 (10)）：`ExternalLink` 新增 `showsHeader: Bool = true`（自定义 `init(from:)` 用 `decodeIfPresent` 兼容旧数据）；`LinkRuntime.addLink` 增 `showsHeader` 参数；`LinkEditorSheet` 新增「显示页眉」开关（`SidebarToggleRow`，图标 `menubar.rectangle`）；`DetailPayload` 新增通用字段 `showsHeader: Bool = true`（默认 true，`linkWeb(_:)` 传 `link.showsHeader`）；`LinkBrowserView` 按 `payload.showsHeader` 用 `.toolbar(showsHeader ? .visible : .hidden, for: .navigationBar)` 并只在显示时挂 `ToolbarItemGroup` 的三个按钮，隐藏时网页从状态栏下方全屏显示，返回依赖侧边栏「返回上一级 / 返回首页」与网页左右滑动手势。

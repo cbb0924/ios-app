@@ -22,6 +22,8 @@ struct ExternalLink: Identifiable, Hashable, Codable {
     var secondaryHex: UInt32
     /// 是否置顶到首页最前
     var isPinned: Bool
+    /// 打开网页时是否显示浏览器页眉（导航栏：返回按钮 + 页面标题 + 后退 / 前进 / 刷新按钮一行）
+    var showsHeader: Bool
     /// 创建时间
     var createdAt: Date
     /// 最近一次打开时间（用于「最近打开」排序）
@@ -36,6 +38,7 @@ struct ExternalLink: Identifiable, Hashable, Codable {
         tintHex: UInt32 = 0x0F8C82,
         secondaryHex: UInt32 = 0x4FA8E0,
         isPinned: Bool = false,
+        showsHeader: Bool = true,
         createdAt: Date = Date(),
         lastOpenedAt: Date? = nil
     ) {
@@ -47,8 +50,26 @@ struct ExternalLink: Identifiable, Hashable, Codable {
         self.tintHex = tintHex
         self.secondaryHex = secondaryHex
         self.isPinned = isPinned
+        self.showsHeader = showsHeader
         self.createdAt = createdAt
         self.lastOpenedAt = lastOpenedAt
+    }
+
+    /// 解码时对新增字段做兼容处理：旧数据没有 `showsHeader` 时按默认「显示页眉」处理，
+    /// 避免升级后旧站点全部解码失败。
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        title = try container.decode(String.self, forKey: .title)
+        address = try container.decode(String.self, forKey: .address)
+        note = try container.decodeIfPresent(String.self, forKey: .note) ?? ""
+        symbol = try container.decodeIfPresent(String.self, forKey: .symbol) ?? "globe"
+        tintHex = try container.decodeIfPresent(UInt32.self, forKey: .tintHex) ?? 0x0F8C82
+        secondaryHex = try container.decodeIfPresent(UInt32.self, forKey: .secondaryHex) ?? 0x4FA8E0
+        isPinned = try container.decodeIfPresent(Bool.self, forKey: .isPinned) ?? false
+        showsHeader = try container.decodeIfPresent(Bool.self, forKey: .showsHeader) ?? true
+        createdAt = try container.decodeIfPresent(Date.self, forKey: .createdAt) ?? Date()
+        lastOpenedAt = try container.decodeIfPresent(Date.self, forKey: .lastOpenedAt)
     }
 
     /// 可打开的 URL

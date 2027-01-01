@@ -442,6 +442,8 @@ private struct LinkWebContainer: UIViewRepresentable {
 /// 进入本页后模块底部页签栏会自动隐藏，网页区域一直延伸到屏幕底部；
 /// 顶部导航栏显示动态页面标题，右上角提供后退 / 前进 / 刷新(停止) 三个图标按钮，
 /// 不在网页上叠加任何遮挡内容的工具栏；页面顶部为加载进度条；
+/// 每个站点可在配置里关闭「显示页眉」——关闭后隐藏整个导航栏，网页真正全屏显示
+/// （返回改用侧边栏「返回上一级 / 返回首页」）；
 /// 支持网页内文件上传（`<input type="file">`）与文件下载（完成后弹出系统分享面板）；
 /// 加载失败时在页面中央展示错误卡片与「重新加载」按钮。
 struct LinkBrowserView: View {
@@ -452,10 +454,13 @@ struct LinkBrowserView: View {
     /// 已安装的「返回上一级」拦截器令牌
     @State private var backToken: UUID?
     private let fallbackTitle: String
+    /// 是否显示顶部页眉（导航栏）；由站点配置决定
+    private let showsHeader: Bool
 
     init(payload: DetailPayload) {
         _controller = StateObject(wrappedValue: LinkBrowserController(address: payload.referenceID))
         self.fallbackTitle = payload.title
+        self.showsHeader = payload.showsHeader
     }
 
     private var navTitle: String {
@@ -481,37 +486,40 @@ struct LinkBrowserView: View {
             .navigationTitle(navTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar(showsHeader ? .visible : .hidden, for: .navigationBar)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        Haptics.selection()
-                        controller.goBack()
-                    } label: {
-                        Image(systemName: "chevron.left")
-                    }
-                    .disabled(!controller.canGoBack)
-                    .accessibilityLabel("后退")
-
-                    Button {
-                        Haptics.selection()
-                        controller.goForward()
-                    } label: {
-                        Image(systemName: "chevron.right")
-                    }
-                    .disabled(!controller.canGoForward)
-                    .accessibilityLabel("前进")
-
-                    Button {
-                        Haptics.selection()
-                        if controller.isLoading {
-                            controller.stop()
-                        } else {
-                            controller.reload()
+                if showsHeader {
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        Button {
+                            Haptics.selection()
+                            controller.goBack()
+                        } label: {
+                            Image(systemName: "chevron.left")
                         }
-                    } label: {
-                        Image(systemName: controller.isLoading ? "xmark" : "arrow.clockwise")
+                        .disabled(!controller.canGoBack)
+                        .accessibilityLabel("后退")
+
+                        Button {
+                            Haptics.selection()
+                            controller.goForward()
+                        } label: {
+                            Image(systemName: "chevron.right")
+                        }
+                        .disabled(!controller.canGoForward)
+                        .accessibilityLabel("前进")
+
+                        Button {
+                            Haptics.selection()
+                            if controller.isLoading {
+                                controller.stop()
+                            } else {
+                                controller.reload()
+                            }
+                        } label: {
+                            Image(systemName: controller.isLoading ? "xmark" : "arrow.clockwise")
+                        }
+                        .accessibilityLabel(controller.isLoading ? "停止加载" : "刷新")
                     }
-                    .accessibilityLabel(controller.isLoading ? "停止加载" : "刷新")
                 }
             }
             .tint(theme.accent)

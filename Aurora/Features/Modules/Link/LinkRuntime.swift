@@ -99,7 +99,8 @@ final class LinkRuntime: BaseModuleRuntime {
         symbol: String = "globe",
         tintHex: UInt32 = 0x0F8C82,
         secondaryHex: UInt32 = 0x4FA8E0,
-        isPinned: Bool = false
+        isPinned: Bool = false,
+        showsHeader: Bool = true
     ) -> ExternalLink? {
         guard let normalized = ExternalLink.normalizeAddress(address) else { return nil }
         let trimmedTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -111,7 +112,8 @@ final class LinkRuntime: BaseModuleRuntime {
             symbol: symbol,
             tintHex: tintHex,
             secondaryHex: secondaryHex,
-            isPinned: isPinned
+            isPinned: isPinned,
+            showsHeader: showsHeader
         )
         links.insert(link, at: 0)
         Haptics.impact(.light)

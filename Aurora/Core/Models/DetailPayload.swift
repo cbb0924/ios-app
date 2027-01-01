@@ -25,19 +25,23 @@ struct DetailPayload: Hashable {
     let template: DetailTemplate
     /// 关联业务对象的标识（任务 UUID / 日历日期键或日程 ID / 分类 / 账户 ID）
     let referenceID: String
+    /// 目标页面是否显示顶部页眉（目前仅外链浏览器页使用：站点关闭页眉时隐藏导航栏）
+    let showsHeader: Bool
 
     init(
         id: String,
         title: String,
         subtitle: String,
         template: DetailTemplate,
-        referenceID: String = ""
+        referenceID: String = "",
+        showsHeader: Bool = true
     ) {
         self.id = id
         self.title = title
         self.subtitle = subtitle
         self.template = template
         self.referenceID = referenceID
+        self.showsHeader = showsHeader
     }
 }
 
@@ -135,14 +139,16 @@ extension DetailPayload {
         )
     }
 
-    /// 外链内置浏览器页（点击首页外链卡片进入，`referenceID` 存放要打开的网址）
+    /// 外链内置浏览器页（点击首页外链卡片进入，`referenceID` 存放要打开的网址，
+    /// `showsHeader` 跟随站点设置决定是否显示顶部页眉）
     static func linkWeb(_ link: ExternalLink) -> DetailPayload {
         DetailPayload(
             id: "link-web-\(UUID().uuidString)",
             title: link.title,
             subtitle: link.address,
             template: .linkWeb,
-            referenceID: link.address
+            referenceID: link.address,
+            showsHeader: link.showsHeader
         )
     }
 }

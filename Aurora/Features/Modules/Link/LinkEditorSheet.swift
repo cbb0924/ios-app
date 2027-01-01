@@ -2,7 +2,8 @@ import SwiftUI
 
 /// 新建 / 编辑外链弹层。
 ///
-/// 顶部实时预览卡片效果；可设置名称、网址、备注、图标、配色与是否置顶。
+/// 顶部实时预览卡片效果；可设置名称、网址、备注、图标、配色、是否置顶
+/// 与打开网页时是否显示浏览器页眉（顶部「返回 + 标题 + 前进 / 后退 / 刷新」那一行）。
 /// 保存后由 `LinkRuntime` 规范化网址、落盘并同步到首页卡片网格。
 struct LinkEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
@@ -16,6 +17,7 @@ struct LinkEditorSheet: View {
     @State private var symbol: String
     @State private var paletteIndex: Int
     @State private var isPinned: Bool
+    @State private var showsHeader: Bool
     @State private var showDeleteConfirm = false
 
     init(runtime: LinkRuntime, editing: ExternalLink?) {
@@ -26,6 +28,7 @@ struct LinkEditorSheet: View {
         _note = State(initialValue: editing?.note ?? "")
         _symbol = State(initialValue: editing?.symbol ?? LinkPresets.symbols[0])
         _isPinned = State(initialValue: editing?.isPinned ?? false)
+        _showsHeader = State(initialValue: editing?.showsHeader ?? true)
 
         var initialPalette = 0
         if let editing,
@@ -76,6 +79,7 @@ struct LinkEditorSheet: View {
                         symbolSection
                         paletteSection
                         pinSection
+                        headerSection
                         saveButton
                         if editing != nil {
                             deleteButton
@@ -304,6 +308,20 @@ struct LinkEditorSheet: View {
         }
     }
 
+    // MARK: - 页眉开关
+
+    /// 每个站点单独配置：打开网页时是否显示浏览器自带的页眉（返回 + 标题 + 前进 / 后退 / 刷新一行）
+    private var headerSection: some View {
+        AuroraCard(padding: 14) {
+            SidebarToggleRow(
+                symbol: "menubar.rectangle",
+                title: "显示页眉",
+                subtitle: "打开网页时显示顶部「返回 + 标题 + 后退 / 前进 / 刷新」一行；关闭后网页全屏显示，返回请用侧边栏",
+                isOn: $showsHeader
+            )
+        }
+    }
+
     // MARK: - 保存 / 删除
 
     private var saveButton: some View {
@@ -356,6 +374,7 @@ struct LinkEditorSheet: View {
             updated.tintHex = palette.primary
             updated.secondaryHex = palette.secondary
             updated.isPinned = isPinned
+            updated.showsHeader = showsHeader
             runtime.updateLink(updated)
         } else {
             runtime.addLink(
@@ -365,7 +384,8 @@ struct LinkEditorSheet: View {
                 symbol: symbol,
                 tintHex: palette.primary,
                 secondaryHex: palette.secondary,
-                isPinned: isPinned
+                isPinned: isPinned,
+                showsHeader: showsHeader
             )
         }
         Haptics.notify(.success)
