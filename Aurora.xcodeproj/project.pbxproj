@@ -26,6 +26,7 @@
 		213046C9ECBCA9C5D3D21299 /* AuroraToggle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9663AC2F5CA8906B268E3785 /* AuroraToggle.swift */; };
 		23A39970569B6D7E7266D28F /* IslandAssets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 4754F83FF02CC841DB15BA71 /* IslandAssets.xcassets */; };
 		24E75D713C9DD2A0F9CBB04F /* AuroraLiveActivityView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F153C81EFA6F141ED27E9D4 /* AuroraLiveActivityView.swift */; };
+		26652C4D5CA8A19894C2D438 /* ChinaHoliday.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F27DF4D5FDE2233398ACD4 /* ChinaHoliday.swift */; };
 		338E7B6A924E75EBEC5B086A /* AuroraButtons.swift in Sources */ = {isa = PBXBuildFile; fileRef = A727EA0F4341DCD71CCB56D0 /* AuroraButtons.swift */; };
 		33E5AF201AFE0C64E18E3544 /* ModuleTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = B209336585C3D2EA0E2F6344 /* ModuleTab.swift */; };
 		366745A993478EBACB709522 /* RingProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0726619012375EA1F52FD643 /* RingProgressView.swift */; };
@@ -78,6 +79,7 @@
 		948FA7504ED4E541DD85848F /* IslandWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56C13C9194E0F2B09ABBBDFC /* IslandWidget.swift */; };
 		9FDD38F4D034BD941BAA9405 /* AuroraWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 3CD536539F251B391C82D31E /* AuroraWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		9FE3665FBE24A0970F65580A /* VaultDetailViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F6E2939FF777B23872A4F2D /* VaultDetailViews.swift */; };
+		A1B07CBD22BEB096E16A3F67 /* ChinaHoliday.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61F27DF4D5FDE2233398ACD4 /* ChinaHoliday.swift */; };
 		A2E00D873450D4E26B77005E /* Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC2C355D63B5790334F2C05B /* Helpers.swift */; };
 		A4B76A259F41DB93DBCCA01F /* CalendarModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C9DF1A89B44464A4175617 /* CalendarModels.swift */; };
 		A4E9065BAA9977E96E50D4F1 /* CalendarMeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54984EFD926BB11A0E7996D2 /* CalendarMeView.swift */; };
@@ -203,6 +205,7 @@
 		5C1DF56CB482D66FD7A1C504 /* ModuleDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModuleDetailView.swift; sourceTree = "<group>"; };
 		5F4145DDF1E6D12441EEE6EF /* BarChartView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarChartView.swift; sourceTree = "<group>"; };
 		60C9DF1A89B44464A4175617 /* CalendarModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarModels.swift; sourceTree = "<group>"; };
+		61F27DF4D5FDE2233398ACD4 /* ChinaHoliday.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChinaHoliday.swift; sourceTree = "<group>"; };
 		6411C2187EDB049E22AD0F13 /* VaultMeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultMeView.swift; sourceTree = "<group>"; };
 		6463FFAC99A10CB08C85206E /* VaultModuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VaultModuleView.swift; sourceTree = "<group>"; };
 		6781F8F5B51D01DBCDB078D2 /* AuroraSlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraSlider.swift; sourceTree = "<group>"; };
@@ -502,6 +505,7 @@
 			children = (
 				B0AD33438E39047684B083FB /* AuroraActivityAttributes.swift */,
 				60C9DF1A89B44464A4175617 /* CalendarModels.swift */,
+				61F27DF4D5FDE2233398ACD4 /* ChinaHoliday.swift */,
 				FFA696143C19CE42C37AB3A5 /* ChineseCalendar.swift */,
 				5AF8CBE5D2EF0451B95FE672 /* Color+Hex.swift */,
 				E2BE5697E09DF960E76A0416 /* IslandActivityAttributes.swift */,
@@ -681,6 +685,7 @@
 				1ED1C1D0BB00FBA4667250EB /* CalendarRuntime.swift in Sources */,
 				1EC86A5557FF77F09456C153 /* CalendarSidebarContent.swift in Sources */,
 				38DC6A5065B9A99BBA1472F0 /* ChangelogCard.swift in Sources */,
+				26652C4D5CA8A19894C2D438 /* ChinaHoliday.swift in Sources */,
 				BE5B79218AABF1D24C3FE60E /* ChineseCalendar.swift in Sources */,
 				CB1E8F7108A6802595E3D944 /* Color+Hex.swift in Sources */,
 				77AF700F49C4C73579883195 /* DetailPayload.swift in Sources */,
@@ -763,6 +768,7 @@
 				7F0D3660C4ED708572290B0C /* AuroraWidgetsBundle.swift in Sources */,
 				A4B76A259F41DB93DBCCA01F /* CalendarModels.swift in Sources */,
 				828683438DD82F9890C493A7 /* CalendarWidget.swift in Sources */,
+				A1B07CBD22BEB096E16A3F67 /* ChinaHoliday.swift in Sources */,
 				BE4925CBB946459FF0810FF8 /* ChineseCalendar.swift in Sources */,
 				3976A866C61B457D992BD14B /* Color+Hex.swift in Sources */,
 				DD105EF935310B7B65DE9FCA /* FocusWidget.swift in Sources */,
