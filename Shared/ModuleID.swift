@@ -9,6 +9,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     case calendar
     case vault
     case island
+    case link
 
     var id: String { rawValue }
 
@@ -27,6 +28,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .calendar: return "日历"
         case .vault: return "账本"
         case .island: return "灵动岛"
+        case .link: return "外链"
         }
     }
 
@@ -37,6 +39,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .calendar: return "Calendar"
         case .vault: return "Vault"
         case .island: return "Island"
+        case .link: return "Links"
         }
     }
 
@@ -47,6 +50,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .calendar: return "清晰顺手的日程与农历日历"
         case .vault: return "温润典雅的个人账本"
         case .island: return "自由定制的灵动岛组件工坊"
+        case .link: return "把常用网站收进首页的移动浏览器"
         }
     }
 
@@ -57,6 +61,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .calendar: return "calendar"
         case .vault: return "banknote.fill"
         case .island: return "capsule.portrait.fill"
+        case .link: return "link"
         }
     }
 
@@ -67,6 +72,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .calendar: return 0xCE6A26
         case .vault: return 0xAA7A2F
         case .island: return 0xF2608E
+        case .link: return 0x0F8C82
         }
     }
 
@@ -77,6 +83,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .calendar: return 0x5E8FD9
         case .vault: return 0x7E5D25
         case .island: return 0x36C3AA
+        case .link: return 0x4FA8E0
         }
     }
 
@@ -87,10 +94,11 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .calendar: return 0xFFFFFF
         case .vault: return 0xFFFFFF
         case .island: return 0xFFFFFF
+        case .link: return 0xFFFFFF
         }
     }
 
-    /// 模块是否采用深色外观（四个模块均使用浅色外观）
+    /// 模块是否采用深色外观（所有模块均使用浅色外观）
     var isDark: Bool { false }
 
     /// 该模块的底部页签集合
@@ -100,6 +108,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
         case .calendar: return [.calendarMonth, .calendarAgenda, .calendarMe]
         case .vault: return [.vaultAssets, .vaultLedger, .vaultMe]
         case .island: return [.islandStudio, .islandPreview, .islandMe]
+        case .link: return [.linkHome, .linkConfig, .linkMe]
         }
     }
 }

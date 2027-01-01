@@ -192,6 +192,36 @@ extension ModuleTheme {
         tabBarStyle: .floating
     )
 
+    /// 外链 Link：清透的湖蓝青底 + 松石主色与天空蓝辅助色，系统字体，像随身携带的轻量浏览器
+    static let link = ModuleTheme(
+        id: .link,
+        isDark: false,
+        accent: Color(hex: 0x0F8C82),
+        accentSecondary: Color(hex: 0x4FA8E0),
+        onAccent: .white,
+        backgroundTop: Color(hex: 0xF5FBFB),
+        backgroundBottom: Color(hex: 0xE9F2F9),
+        orbA: Color(hex: 0xA9E7DB, alpha: 0.5),
+        orbB: Color(hex: 0xBFDDF8, alpha: 0.45),
+        orbC: Color(hex: 0xFFE2C4, alpha: 0.4),
+        cardFill: .white,
+        cardBorder: Color(hex: 0xE1EDF2),
+        textPrimary: Color(hex: 0x1E2A33),
+        textSecondary: Color(hex: 0x5B6B78),
+        textTertiary: Color(hex: 0x93A3B0),
+        track: Color(hex: 0xE9F1F5),
+        success: Color(hex: 0x2BB673),
+        warning: Color(hex: 0xE59A2E),
+        danger: Color(hex: 0xE25563),
+        tabBarFill: .white,
+        panelFill: .white,
+        cornerRadius: 22,
+        shadowColor: Color(hex: 0x4FA8E0, alpha: 0.14),
+        shadowRadius: 16,
+        fontDesign: .default,
+        tabBarStyle: .floating
+    )
+
     /// 根据模块标识取主题
     static func theme(for module: ModuleID) -> ModuleTheme {
         switch module {
@@ -199,6 +229,7 @@ extension ModuleTheme {
         case .calendar: return .calendar
         case .vault: return .vault
         case .island: return .island
+        case .link: return .link
         }
     }
 }

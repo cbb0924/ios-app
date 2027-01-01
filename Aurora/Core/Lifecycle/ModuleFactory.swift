@@ -13,6 +13,8 @@ enum ModuleFactory {
             return VaultRuntime()
         case .island:
             return IslandRuntime()
+        case .link:
+            return LinkRuntime()
         }
     }
 }

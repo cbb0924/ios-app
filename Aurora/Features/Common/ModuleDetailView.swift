@@ -6,6 +6,16 @@ struct ModuleDetailView: View {
     let payload: DetailPayload
 
     var body: some View {
+        // 外链内置浏览器需要占满整屏（不能被详情页的统一滚动容器包裹），单独走一条分支
+        if payload.template == .linkWeb {
+            LinkBrowserView(payload: payload)
+        } else {
+            standardContent
+        }
+    }
+
+    /// 常规详情页：统一滚动容器 + 内容区
+    private var standardContent: some View {
         ZStack {
             ModuleBackground(theme: theme)
             ScrollView(.vertical, showsIndicators: false) {
@@ -46,6 +56,8 @@ struct ModuleDetailView: View {
             AboutModuleDetail()
         case .islandIconLibrary:
             IslandIconLibraryHost()
+        case .linkWeb:
+            LinkBrowserView(payload: payload)
         case .changelog:
             ChangelogDetail()
         }

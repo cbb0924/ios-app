@@ -11,6 +11,8 @@ enum DetailTemplate: String, Hashable {
     case aboutModule
     /// 灵动岛图标栏位管理页
     case islandIconLibrary
+    /// 外链内置浏览器页
+    case linkWeb
     /// 更新记录页
     case changelog
 }
@@ -130,6 +132,17 @@ extension DetailPayload {
             title: "图标栏位",
             subtitle: "管理灵动岛的内置默认图标与自定义图标：默认图标不可删除，被组件使用的图标也无法删除。",
             template: .islandIconLibrary
+        )
+    }
+
+    /// 外链内置浏览器页（点击首页外链卡片进入，`referenceID` 存放要打开的网址）
+    static func linkWeb(_ link: ExternalLink) -> DetailPayload {
+        DetailPayload(
+            id: "link-web-\(UUID().uuidString)",
+            title: link.title,
+            subtitle: link.address,
+            template: .linkWeb,
+            referenceID: link.address
         )
     }
 }

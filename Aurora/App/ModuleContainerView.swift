@@ -26,6 +26,10 @@ struct ModuleContainerView: View {
                 if let runtime = env.runtime as? IslandRuntime {
                     IslandModuleView(runtime: runtime)
                 }
+            case .link:
+                if let runtime = env.runtime as? LinkRuntime {
+                    LinkModuleView(runtime: runtime)
+                }
             }
         }
         .environmentObject(env.router)

@@ -54,10 +54,16 @@ struct AuroraTextField: View {
     let placeholder: String
     @Binding var text: String
     var keyboard: UIKeyboardType = .default
+    /// 自动大写策略（输入网址时传 `.never`）
+    var autocapitalization: TextInputAutocapitalization = .sentences
+    /// 是否关闭自动纠错（输入网址时传 `true`）
+    var autocorrectionDisabled: Bool = false
 
     var body: some View {
         TextField(placeholder, text: $text)
             .keyboardType(keyboard)
+            .textInputAutocapitalization(autocapitalization)
+            .autocorrectionDisabled(autocorrectionDisabled)
             .font(theme.font(.body))
             .foregroundStyle(theme.textPrimary)
             .padding(.horizontal, 14)

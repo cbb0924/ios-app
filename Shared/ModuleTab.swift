@@ -18,6 +18,10 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
     case islandStudio
     case islandPreview
     case islandMe
+    // 外链模块
+    case linkHome
+    case linkConfig
+    case linkMe
 
     var id: String { rawValue }
 
@@ -36,6 +40,9 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
         case .islandStudio: return "工坊"
         case .islandPreview: return "预览"
         case .islandMe: return "我的"
+        case .linkHome: return "首页"
+        case .linkConfig: return "配置"
+        case .linkMe: return "我的"
         }
     }
 
@@ -54,6 +61,9 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
         case .islandStudio: return "square.grid.2x2.fill"
         case .islandPreview: return "eye.fill"
         case .islandMe: return "person.fill"
+        case .linkHome: return "house.fill"
+        case .linkConfig: return "slider.horizontal.3"
+        case .linkMe: return "person.fill"
         }
     }
 }
