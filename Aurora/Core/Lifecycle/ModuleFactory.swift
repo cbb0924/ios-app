@@ -7,8 +7,8 @@ enum ModuleFactory {
         switch moduleID {
         case .focus:
             return FocusRuntime()
-        case .pulse:
-            return PulseRuntime()
+        case .calendar:
+            return CalendarRuntime()
         case .vault:
             return VaultRuntime()
         case .island:

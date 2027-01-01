@@ -34,10 +34,10 @@ struct ModuleDetailView: View {
             FocusInsightDetail()
         case .focusTask:
             FocusTaskDetail(referenceID: payload.referenceID)
-        case .pulseWorkout:
-            PulseWorkoutDetail(referenceID: payload.referenceID)
-        case .pulseHeart:
-            PulseHeartDetail()
+        case .calendarDay:
+            CalendarDayDetail(referenceID: payload.referenceID)
+        case .calendarEvent:
+            CalendarEventDetail(referenceID: payload.referenceID)
         case .vaultCategory:
             VaultCategoryDetail(referenceID: payload.referenceID)
         case .vaultAccount:

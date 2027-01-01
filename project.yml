@@ -22,7 +22,7 @@ settings:
     SWIFT_EMIT_LOC_STRINGS: NO
 
 targets:
-  # 主 App：包含三个可切换模块与服务
+  # 主 App：包含四个可切换模块与服务
   Aurora:
     type: application
     platform: iOS
@@ -54,6 +54,7 @@ targets:
           - fetch
         BGTaskSchedulerPermittedIdentifiers:
           - com.cbb0924.aurora.island.refresh
+          - com.cbb0924.aurora.calendar.refresh
         CFBundleURLTypes:
           - CFBundleURLName: com.cbb0924.aurora
             CFBundleURLSchemes:
@@ -62,7 +63,7 @@ targets:
       - target: AuroraWidgets
         embed: true
 
-  # 小组件扩展：三个桌面小组件 + 灵动岛 / 锁屏实时活动 UI
+  # 小组件扩展：各模块桌面小组件（专注 / 日历 / 账本 / 每日卡片）+ 灵动岛卡片 + 灵动岛 / 锁屏实时活动 UI
   AuroraWidgets:
     type: app-extension
     platform: iOS

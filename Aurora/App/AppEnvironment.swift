@@ -165,11 +165,11 @@ final class AppEnvironment: ObservableObject {
 
     // MARK: - 深链
 
-    /// 处理小组件 / 灵动岛点击跳转，例如 `aurora://module/pulse`
+    /// 处理小组件 / 灵动岛点击跳转，例如 `aurora://module/calendar`
     func handleDeepLink(_ url: URL) {
         guard url.scheme == "aurora", url.host == "module" else { return }
         let raw = url.lastPathComponent
-        guard let module = ModuleID(rawValue: raw), module != activeModule else { return }
+        guard let module = ModuleID.resolve(raw), module != activeModule else { return }
         performSwitch(to: module)
     }
 }

@@ -4,7 +4,7 @@ import Foundation
 
 /// 自定义灵动岛组件（`IslandActivityAttributes`）的实时活动控制器。
 ///
-/// 与专注 / 律动模块的 `LiveActivityController` 相互独立：
+/// 与专注 / 日历模块的 `LiveActivityController` 相互独立：
 /// 只负责把用户选中的组件配置同步到灵动岛与锁屏，模块关闭时立即结束活动。
 /// 时钟与含时间的日期由系统托管的 `TimeDataSource` 文本（iOS 18+）按分钟 / 秒边界自动刷新，
 /// 格式与组件设置一致；因此前台不需要频繁更新状态；只在文案变化或跨天时才下发新的 `ContentState`。

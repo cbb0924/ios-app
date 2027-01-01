@@ -7,8 +7,8 @@ struct AuroraWidgetsBundle: WidgetBundle {
     var body: some Widget {
         FocusWidget()
         FocusDailyWidget()
-        PulseWidget()
-        PulseDailyWidget()
+        CalendarWidget()
+        CalendarDailyWidget()
         VaultWidget()
         VaultDailyWidget()
         IslandCardWidget()

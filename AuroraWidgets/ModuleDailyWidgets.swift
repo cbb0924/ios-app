@@ -1,16 +1,14 @@
 import SwiftUI
 import WidgetKit
 
-/// 三个模块的每日卡片配色与提示
+/// 各模块的每日卡片配色与提示（专注 / 账本；日历使用独立的日历小组件）
 enum ModuleDailyKind: String {
     case focus
-    case pulse
     case vault
 
     var moduleID: ModuleID {
         switch self {
         case .focus: return .focus
-        case .pulse: return .pulse
         case .vault: return .vault
         }
     }
@@ -27,7 +25,6 @@ enum ModuleDailyKind: String {
     var backgroundTop: Color {
         switch self {
         case .focus: return Color(hex: 0xF1F2FF)
-        case .pulse: return Color(hex: 0x070B14)
         case .vault: return Color(hex: 0xFBF7EF)
         }
     }
@@ -35,7 +32,6 @@ enum ModuleDailyKind: String {
     var backgroundBottom: Color {
         switch self {
         case .focus: return Color(hex: 0xFAF8FF)
-        case .pulse: return Color(hex: 0x111C31)
         case .vault: return Color(hex: 0xF1E7D4)
         }
     }
@@ -43,7 +39,6 @@ enum ModuleDailyKind: String {
     var textPrimary: Color {
         switch self {
         case .focus: return Color(hex: 0x171A2E)
-        case .pulse: return Color(hex: 0xF2F6FF)
         case .vault: return Color(hex: 0x261F15)
         }
     }
@@ -51,7 +46,6 @@ enum ModuleDailyKind: String {
     var textSecondary: Color {
         switch self {
         case .focus: return Color(hex: 0x5C6380)
-        case .pulse: return Color(hex: 0x94A1BC)
         case .vault: return Color(hex: 0x6F6351)
         }
     }
@@ -59,7 +53,6 @@ enum ModuleDailyKind: String {
     var textTertiary: Color {
         switch self {
         case .focus: return Color(hex: 0x9BA1BA)
-        case .pulse: return Color(hex: 0x5F6D88)
         case .vault: return Color(hex: 0xA99B84)
         }
     }
@@ -67,7 +60,6 @@ enum ModuleDailyKind: String {
     var chipBackground: Color {
         switch self {
         case .focus: return Color.white.opacity(0.85)
-        case .pulse: return Color.white.opacity(0.08)
         case .vault: return Color.white.opacity(0.72)
         }
     }
@@ -84,16 +76,6 @@ enum ModuleDailyKind: String {
                 "开始比完美更重要",
                 "给任务清单留一点余量",
                 "回顾今天完成的专注时段"
-            ]
-        case .pulse:
-            return [
-                "今天走够 6000 步就很棒",
-                "训练前先热身 5 分钟",
-                "久坐一小时就起来活动一下",
-                "记得补水，少喝含糖饮料",
-                "睡前做 5 分钟拉伸放松",
-                "心率二区最适合打基础",
-                "给身体留一天恢复时间"
             ]
         case .vault:
             return [
@@ -140,7 +122,7 @@ struct ModuleDailyProvider: TimelineProvider {
     }
 }
 
-/// 三个模块共用的每日卡片视图（日期 + 农历 + 节气节日 + 每日提示）
+/// 各模块共用的每日卡片视图（日期 + 农历 + 节气节日 + 每日提示）
 struct ModuleDailyWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: ModuleDailyEntry
@@ -316,7 +298,7 @@ struct ModuleDailyWidgetView: View {
     }
 }
 
-// MARK: - 三个模块的每日卡片小组件
+// MARK: - 各模块的每日卡片小组件
 
 /// 专注 · 每日卡片
 struct FocusDailyWidget: Widget {
@@ -326,18 +308,6 @@ struct FocusDailyWidget: Widget {
         }
         .configurationDisplayName("专注 · 每日卡片")
         .description("今日日期、农历、节气节日与每日专注小提示。")
-        .supportedFamilies([.systemSmall, .systemMedium])
-    }
-}
-
-/// 律动 · 每日卡片
-struct PulseDailyWidget: Widget {
-    var body: some WidgetConfiguration {
-        StaticConfiguration(kind: "AuroraPulseDailyWidget", provider: ModuleDailyProvider(kind: .pulse)) { entry in
-            ModuleDailyWidgetView(entry: entry)
-        }
-        .configurationDisplayName("律动 · 每日卡片")
-        .description("今日日期、农历、节气节日与每日运动小提示。")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

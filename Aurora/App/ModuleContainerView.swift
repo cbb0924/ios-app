@@ -14,9 +14,9 @@ struct ModuleContainerView: View {
                 if let runtime = env.runtime as? FocusRuntime {
                     FocusModuleView(runtime: runtime)
                 }
-            case .pulse:
-                if let runtime = env.runtime as? PulseRuntime {
-                    PulseModuleView(runtime: runtime)
+            case .calendar:
+                if let runtime = env.runtime as? CalendarRuntime {
+                    CalendarModuleView(runtime: runtime)
                 }
             case .vault:
                 if let runtime = env.runtime as? VaultRuntime {

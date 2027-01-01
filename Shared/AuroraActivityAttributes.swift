@@ -30,7 +30,7 @@ struct AuroraActivityAttributes: ActivityAttributes {
         var countdownEnd: Date? = nil
     }
 
-    /// 所属模块的 rawValue（"focus" / "pulse" / "vault"）
+    /// 所属模块的 rawValue（"focus" / "calendar" / "vault"）
     var moduleRaw: String
     /// 会话名称，例如"专注"或"实时心率"
     var sessionName: String

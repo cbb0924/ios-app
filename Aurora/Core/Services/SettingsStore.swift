@@ -104,8 +104,8 @@ final class SettingsStore: ObservableObject {
         let storedOpacity = defaults.object(forKey: Keys.handleOpacity) as? Double ?? 0.96
         self.handleOpacity = min(max(storedOpacity, Self.minHandleOpacity), 1)
         self.hapticsEnabled = defaults.object(forKey: Keys.haptics) as? Bool ?? true
-        self.activeModuleID = ModuleID(rawValue: defaults.string(forKey: Keys.activeModule) ?? "") ?? .focus
-        self.defaultModuleID = ModuleID(rawValue: defaults.string(forKey: Keys.defaultModule) ?? "")
+        self.activeModuleID = ModuleID.resolve(defaults.string(forKey: Keys.activeModule) ?? "") ?? .focus
+        self.defaultModuleID = ModuleID.resolve(defaults.string(forKey: Keys.defaultModule) ?? "")
         // 读取每个模块已保存的默认页签，并校验其确实属于该模块
         var storedTabs: [ModuleID: ModuleTab] = [:]
         for module in ModuleID.allCases {

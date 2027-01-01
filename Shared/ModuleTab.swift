@@ -6,10 +6,10 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
     case focusHome
     case focusTasks
     case focusMe
-    // 律动模块
-    case pulseDashboard
-    case pulseWorkouts
-    case pulseMe
+    // 日历模块
+    case calendarMonth
+    case calendarAgenda
+    case calendarMe
     // 账本模块
     case vaultAssets
     case vaultLedger
@@ -27,9 +27,9 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
         case .focusHome: return "概览"
         case .focusTasks: return "任务"
         case .focusMe: return "我的"
-        case .pulseDashboard: return "仪表"
-        case .pulseWorkouts: return "训练"
-        case .pulseMe: return "我的"
+        case .calendarMonth: return "日历"
+        case .calendarAgenda: return "日程"
+        case .calendarMe: return "我的"
         case .vaultAssets: return "资产"
         case .vaultLedger: return "账单"
         case .vaultMe: return "我的"
@@ -45,9 +45,9 @@ enum ModuleTab: String, Identifiable, Hashable, CaseIterable {
         case .focusHome: return "sun.max.fill"
         case .focusTasks: return "checklist"
         case .focusMe: return "person.fill"
-        case .pulseDashboard: return "waveform.path.ecg"
-        case .pulseWorkouts: return "figure.run"
-        case .pulseMe: return "person.fill"
+        case .calendarMonth: return "calendar"
+        case .calendarAgenda: return "list.bullet.rectangle.fill"
+        case .calendarMe: return "person.fill"
         case .vaultAssets: return "creditcard.fill"
         case .vaultLedger: return "doc.text.fill"
         case .vaultMe: return "person.fill"

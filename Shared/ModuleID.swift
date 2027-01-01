@@ -6,17 +6,25 @@ import Foundation
 /// 后台运行时以及灵动岛/桌面小组件样式。模块之间完全隔离，切换时会销毁旧模块的全部任务。
 enum ModuleID: String, CaseIterable, Identifiable, Codable {
     case focus
-    case pulse
+    case calendar
     case vault
     case island
 
     var id: String { rawValue }
 
+    /// 从持久化字符串还原模块标识。
+    /// 旧版本保存的 `"pulse"`（律动模块）已下线，统一迁移到「日历」模块。
+    static func resolve(_ raw: String) -> ModuleID? {
+        if let module = ModuleID(rawValue: raw) { return module }
+        if raw == "pulse" { return .calendar }
+        return nil
+    }
+
     /// 中文名称
     var displayName: String {
         switch self {
         case .focus: return "专注"
-        case .pulse: return "律动"
+        case .calendar: return "日历"
         case .vault: return "账本"
         case .island: return "灵动岛"
         }
@@ -26,7 +34,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var englishName: String {
         switch self {
         case .focus: return "Focus"
-        case .pulse: return "Pulse"
+        case .calendar: return "Calendar"
         case .vault: return "Vault"
         case .island: return "Island"
         }
@@ -36,7 +44,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var tagline: String {
         switch self {
         case .focus: return "轻盈极简的专注空间"
-        case .pulse: return "暗夜霓虹的运动仪表"
+        case .calendar: return "清晰顺手的日程与农历日历"
         case .vault: return "温润典雅的个人账本"
         case .island: return "自由定制的灵动岛组件工坊"
         }
@@ -46,7 +54,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var symbol: String {
         switch self {
         case .focus: return "timer"
-        case .pulse: return "bolt.heart.fill"
+        case .calendar: return "calendar"
         case .vault: return "banknote.fill"
         case .island: return "capsule.portrait.fill"
         }
@@ -56,7 +64,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var accentHex: UInt32 {
         switch self {
         case .focus: return 0x5B5BF6
-        case .pulse: return 0xB6FF3B
+        case .calendar: return 0xFFB454
         case .vault: return 0xAA7A2F
         case .island: return 0xF2608E
         }
@@ -66,7 +74,7 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var secondaryHex: UInt32 {
         switch self {
         case .focus: return 0x9B7BFF
-        case .pulse: return 0x2EE6C5
+        case .calendar: return 0x6FA8FF
         case .vault: return 0x7E5D25
         case .island: return 0x36C3AA
         }
@@ -76,20 +84,20 @@ enum ModuleID: String, CaseIterable, Identifiable, Codable {
     var onAccentHex: UInt32 {
         switch self {
         case .focus: return 0xFFFFFF
-        case .pulse: return 0x06110A
+        case .calendar: return 0x141C2E
         case .vault: return 0xFFFFFF
         case .island: return 0xFFFFFF
         }
     }
 
     /// 模块是否采用深色外观
-    var isDark: Bool { self == .pulse }
+    var isDark: Bool { self == .calendar }
 
     /// 该模块的底部页签集合
     var tabs: [ModuleTab] {
         switch self {
         case .focus: return [.focusHome, .focusTasks, .focusMe]
-        case .pulse: return [.pulseDashboard, .pulseWorkouts, .pulseMe]
+        case .calendar: return [.calendarMonth, .calendarAgenda, .calendarMe]
         case .vault: return [.vaultAssets, .vaultLedger, .vaultMe]
         case .island: return [.islandStudio, .islandPreview, .islandMe]
         }

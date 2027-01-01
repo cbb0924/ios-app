@@ -4,8 +4,8 @@ import Foundation
 enum DetailTemplate: String, Hashable {
     case focusInsight
     case focusTask
-    case pulseWorkout
-    case pulseHeart
+    case calendarDay
+    case calendarEvent
     case vaultCategory
     case vaultAccount
     case aboutModule
@@ -21,7 +21,7 @@ struct DetailPayload: Hashable {
     let title: String
     let subtitle: String
     let template: DetailTemplate
-    /// 关联业务对象的标识（任务 UUID / 训练 ID / 分类 / 账户 ID）
+    /// 关联业务对象的标识（任务 UUID / 日历日期键或日程 ID / 分类 / 账户 ID）
     let referenceID: String
 
     init(
@@ -61,22 +61,26 @@ extension DetailPayload {
         )
     }
 
-    static func pulseWorkout(_ workout: PulseWorkout) -> DetailPayload {
-        DetailPayload(
-            id: "pulse-workout-\(workout.id)",
-            title: workout.name,
-            subtitle: workout.detail,
-            template: .pulseWorkout,
-            referenceID: workout.id
+    /// 日历某一天的日程详情页
+    static func calendarDay(_ date: Date) -> DetailPayload {
+        let info = ChineseCalendarInfo.info(for: date)
+        return DetailPayload(
+            id: "calendar-day-\(CalendarDate.key(date))",
+            title: "\(CalendarDate.monthDayText(date)) 日程",
+            subtitle: "\(CalendarDate.weekdayText(date)) · 农历\(info.lunarText)",
+            template: .calendarDay,
+            referenceID: CalendarDate.key(date)
         )
     }
 
-    static func pulseHeart() -> DetailPayload {
+    /// 单条日程详情页
+    static func calendarEvent(_ event: CalendarEvent) -> DetailPayload {
         DetailPayload(
-            id: "pulse-heart",
-            title: "心率详情",
-            subtitle: "实时心率曲线与区间分布",
-            template: .pulseHeart
+            id: "calendar-event-\(event.id.uuidString)",
+            title: "日程详情",
+            subtitle: event.title,
+            template: .calendarEvent,
+            referenceID: event.id.uuidString
         )
     }
 

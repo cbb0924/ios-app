@@ -97,4 +97,63 @@ enum NotificationService {
         UNUserNotificationCenter.current()
             .removePendingNotificationRequests(withIdentifiers: [dailyReminderIdentifier])
     }
+
+    // MARK: - 日历日程提醒
+
+    /// 日历日程提醒的标识前缀
+    static let calendarReminderPrefix = "aurora.calendar.event."
+
+    /// 一条待登记的日历提醒
+    struct CalendarReminderItem {
+        /// 系统通知唯一标识（以 `calendarReminderPrefix` 开头）
+        let id: String
+        /// 提醒触发时间
+        let fireDate: Date
+        let title: String
+        let body: String
+    }
+
+    /// 全量替换日历日程提醒：先移除旧的日程提醒，再按触发时间登记最新一批。
+    ///
+    /// 全部使用非重复的 `UNCalendarNotificationTrigger`（按年月日时分秒匹配本地时间），
+    /// 由系统进程按时触发，App 被挂起或未运行也能准时弹出，不占用闹钟权限。
+    /// - Parameter requestPermission: 为 true 时先请求通知授权（用于用户刚打开提醒开关 / 新建带提醒的日程）
+    static func replaceCalendarReminders(_ items: [CalendarReminderItem], requestPermission: Bool = false) {
+        let center = UNUserNotificationCenter.current()
+        Task {
+            if requestPermission {
+                _ = await requestAuthorizationIfNeeded()
+            }
+            let pending = await center.pendingNotificationRequests()
+            let stale = pending.map { $0.identifier }.filter { $0.hasPrefix(calendarReminderPrefix) }
+            if !stale.isEmpty {
+                center.removePendingNotificationRequests(withIdentifiers: stale)
+            }
+            for item in items where item.fireDate.timeIntervalSinceNow > 1 {
+                let content = UNMutableNotificationContent()
+                content.title = item.title
+                content.body = item.body
+                content.sound = .default
+                let components = Calendar.current.dateComponents(
+                    [.year, .month, .day, .hour, .minute, .second],
+                    from: item.fireDate
+                )
+                let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+                let request = UNNotificationRequest(identifier: item.id, content: content, trigger: trigger)
+                try? await center.add(request)
+            }
+        }
+    }
+
+    /// 取消全部日历日程提醒
+    static func cancelCalendarReminders() {
+        let center = UNUserNotificationCenter.current()
+        Task {
+            let pending = await center.pendingNotificationRequests()
+            let ids = pending.map { $0.identifier }.filter { $0.hasPrefix(calendarReminderPrefix) }
+            if !ids.isEmpty {
+                center.removePendingNotificationRequests(withIdentifiers: ids)
+            }
+        }
+    }
 }

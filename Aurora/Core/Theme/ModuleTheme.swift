@@ -4,7 +4,7 @@ import SwiftUI
 
 /// 底部页签栏的样式
 enum TabBarStyle {
-    /// 悬浮胶囊样式（专注 / 律动）
+    /// 悬浮胶囊样式（专注 / 日历 / 灵动岛）
     case floating
     /// 通栏停靠样式（账本）
     case docked
@@ -102,29 +102,29 @@ extension ModuleTheme {
         tabBarStyle: .floating
     )
 
-    /// 律动 Pulse：深色、霓虹、充满科技感的荧光绿风格
-    static let pulse = ModuleTheme(
-        id: .pulse,
+    /// 日历 Calendar：墨蓝夜空底的暖橙风格，适合查看月度日程与提醒
+    static let calendar = ModuleTheme(
+        id: .calendar,
         isDark: true,
-        accent: Color(hex: 0xB6FF3B),
-        accentSecondary: Color(hex: 0x2EE6C5),
-        onAccent: Color(hex: 0x06110A),
-        backgroundTop: Color(hex: 0x070B14),
-        backgroundBottom: Color(hex: 0x0D1526),
-        orbA: Color(hex: 0xB6FF3B, alpha: 0.16),
-        orbB: Color(hex: 0x2EE6C5, alpha: 0.14),
-        orbC: Color(hex: 0x4C6FFF, alpha: 0.16),
-        cardFill: Color(hex: 0x111A2C),
+        accent: Color(hex: 0xFFB454),
+        accentSecondary: Color(hex: 0x6FA8FF),
+        onAccent: Color(hex: 0x141C2E),
+        backgroundTop: Color(hex: 0x0B1222),
+        backgroundBottom: Color(hex: 0x18233C),
+        orbA: Color(hex: 0xFFB454, alpha: 0.16),
+        orbB: Color(hex: 0x6FA8FF, alpha: 0.16),
+        orbC: Color(hex: 0x5FD39B, alpha: 0.10),
+        cardFill: Color(hex: 0x15203A),
         cardBorder: Color.white.opacity(0.08),
-        textPrimary: Color(hex: 0xF2F6FF),
-        textSecondary: Color(hex: 0x94A1BC),
-        textTertiary: Color(hex: 0x5F6D88),
+        textPrimary: Color(hex: 0xF4F7FF),
+        textSecondary: Color(hex: 0xA7B6D4),
+        textTertiary: Color(hex: 0x7183A6),
         track: Color.white.opacity(0.09),
-        success: Color(hex: 0xB6FF3B),
-        warning: Color(hex: 0xFFC24B),
-        danger: Color(hex: 0xFF5C7A),
-        tabBarFill: Color(hex: 0x0F1728),
-        panelFill: Color(hex: 0x0E1626),
+        success: Color(hex: 0x5FD39B),
+        warning: Color(hex: 0xFFB454),
+        danger: Color(hex: 0xFF6B7D),
+        tabBarFill: Color(hex: 0x121C34),
+        panelFill: Color(hex: 0x111B32),
         cornerRadius: 22,
         shadowColor: Color.black.opacity(0.45),
         shadowRadius: 16,
@@ -196,7 +196,7 @@ extension ModuleTheme {
     static func theme(for module: ModuleID) -> ModuleTheme {
         switch module {
         case .focus: return .focus
-        case .pulse: return .pulse
+        case .calendar: return .calendar
         case .vault: return .vault
         case .island: return .island
         }
