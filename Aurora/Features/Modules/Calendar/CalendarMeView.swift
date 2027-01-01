@@ -154,13 +154,13 @@ struct CalendarMeView: View {
                         title: "桌面组件数据共享",
                         value: CalendarSharedStore.isSharedContainerAvailable ? "已开启" : "未开启"
                     )
-                    if CalendarSharedStore.isSharedContainerAvailable {
-                        Text("日程与偏好会实时写入 App Group 共享容器，桌面小组件刷新后即可看到最新日程。")
+                    if let groupID = CalendarSharedStore.resolvedGroupID {
+                        Text("日程与偏好实时写入 App Group 共享容器（\(groupID)），桌面小组件刷新后即可看到最新日程。")
                             .font(theme.font(.caption2))
                             .foregroundStyle(theme.textTertiary)
                             .fixedSize(horizontal: false, vertical: true)
                     } else {
-                        Text("当前安装包的签名未保留 App Group（group.com.cbb0924.aurora）权限，桌面小组件读不到本机日程，只能显示日期、农历与节假日。用支持 App Groups 的开发者证书（付费 Apple Developer 账号）重签同一份 IPA 即可恢复；重签后无需修改任何设置。")
+                        Text("当前安装包的签名没有授予任何 App Group 权限（重签时被剥离），桌面小组件读不到本机日程，只能显示日期、农历与节假日。请使用支持 App Groups 的开发者证书（付费 Apple Developer 账号）重签同一份 IPA，或改用 SideStore 等会自动分配 App Group 的安装方式；重签后无需修改任何设置。")
                             .font(theme.font(.caption2))
                             .foregroundStyle(theme.danger)
                             .fixedSize(horizontal: false, vertical: true)

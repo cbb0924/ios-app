@@ -20,6 +20,18 @@ enum AppChangelog {
 
     static let entries: [AppChangelogEntry] = [
         AppChangelogEntry(
+            id: "2027-01-01-calendar-widget-group-discovery",
+            dateText: "2027-01-01",
+            title: "桌面日历小组件继续修复：运行时自动识别重签后的真实 App Group",
+            items: [
+                "此前共享存储把组名写死为 group.com.cbb0924.aurora；侧载 / 重签工具（AltStore、SideStore、Sideloadly 等）通常会在自己的团队下另建一个可用的 App Group（组名与工程声明不同），并把这个新组写进签名，导致容器解析失败、小组件拿不到日程。",
+                "现在启动时通过系统 Security 框架的 SecTaskCopyValueForEntitlement 读取本进程实际获得的 App Groups（兼容数组与字符串两种形式），再依次尝试侧载工具写入 Info.plist 的 ALTAppGroups、以及工程默认组名，取第一个容器可解析的组来读写快照。",
+                "日历「我的 → 提醒 → 桌面组件数据共享」在已开启时会显示实际使用的 App Group 名称；若签名把所有 App Group 权限都剥离，会明确提示改用支持 App Groups 的签名 / 安装方式。",
+                "小组件每次刷新都会重新读取共享容器文件；App 修改日程立即刷新组件，切后台与回前台再补刷，确保桌面尽快看到最新日程。",
+                "版本号升至 1.0.5 (6)。"
+            ]
+        ),
+        AppChangelogEntry(
             id: "2027-01-01-calendar-widget-sync-fix",
             dateText: "2027-01-01",
             title: "修复桌面日历小组件不及时显示日程的问题（配置 App Group 实时共享）",

@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import SwiftUI
 
@@ -541,24 +542,35 @@ struct CalendarSharedSnapshot: Codable {
 /// 主 App 与小组件之间的共享存储。
 ///
 /// 主 App 每次修改日程 / 偏好后写入共享快照，小组件时间线提供者读取该快照渲染。
-/// 共享通道优先使用 App Group 容器（`group.com.cbb0924.aurora`）：
-/// - 文件 `calendar-snapshot.json`：原子写入，跨进程立即可见（小组件读取略过 `UserDefaults` 的缓存层）；
-/// - App Group `UserDefaults`：兼容旧版本已写入的数据；
-/// - 标准 `UserDefaults`：未配置 App Group 的安装环境自动回退，此时小组件仍能显示日期 / 月历 / 农历，
-///   只是读不到自定义日程（可在日历「我的」页查看共享状态）。
+/// 共享通道使用 App Group 容器（组名不再写死）：
+/// 1. 运行时通过 Security 框架的 `SecTaskCopyValueForEntitlement` 读取本进程实际拿到的
+///    `com.apple.security.application-groups`——重签工具（AltStore / SideStore / Sideloadly 等）
+///    常会在自己团队下另建一个可用的 App Group（如 `group.com.cbb0924.aurora.<TeamID>`）并把组名注入签名，
+///    只有用系统实际授予的组才能取到共享容器；
+/// 2. 再读侧载工具写入 Info.plist 的 `ALTAppGroups`；
+/// 3. 最后退到工程声明的 `group.com.cbb0924.aurora`。
+///
+/// 容器内优先读写文件 `calendar-snapshot.json`（原子写入，跨进程立即可见），
+/// 同时写 App Group `UserDefaults` 兼容旧数据；签名未保留任何 App Group 权限时回退到本机标准域
+/// （此时小组件只能显示日期 / 月历 / 农历，读不到自定义日程，可在日历「我的」页查看共享状态）。
 enum CalendarSharedStore {
+    /// 工程声明的默认 App Group
     static let appGroupID = "group.com.cbb0924.aurora"
     private static let storageKey = "aurora.calendar.snapshot.v1"
     private static let fileName = "calendar-snapshot.json"
 
+    /// 当前进程实际可用的 App Group（解析一次后缓存；nil 表示签名里没有任何可用的 App Group 权限）
+    static let resolvedGroupID: String? = resolveGroupID()
+
     /// App Group 共享容器是否可用（签名未保留 App Groups 权限时为 false）
     static var isSharedContainerAvailable: Bool {
-        containerURL != nil
+        resolvedGroupID != nil
     }
 
     /// App Group 容器目录
     private static var containerURL: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: appGroupID)
+        guard let id = resolvedGroupID else { return nil }
+        return FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id)
     }
 
     /// App Group 容器内的快照文件（原子写入，跨进程即时可见）
@@ -567,7 +579,8 @@ enum CalendarSharedStore {
     }
 
     private static var sharedDefaults: UserDefaults? {
-        UserDefaults(suiteName: appGroupID)
+        guard let id = resolvedGroupID else { return nil }
+        return UserDefaults(suiteName: id)
     }
 
     /// 写入共享快照：App Group 文件 + App Group 偏好 + 本机标准偏好（回退用）
@@ -594,5 +607,52 @@ enum CalendarSharedStore {
             }
         }
         return CalendarSharedSnapshot()
+    }
+
+    // MARK: - App Group 发现
+
+    /// 依次尝试：签名里实际授予的组 → 侧载工具写入 Info.plist 的组列表 → 工程默认组名，返回第一个可解析容器的组
+    private static func resolveGroupID() -> String? {
+        var candidates: [String] = []
+        candidates.append(contentsOf: entitlementsAppGroups())
+        if let altGroups = Bundle.main.object(forInfoDictionaryKey: "ALTAppGroups") as? [String] {
+            candidates.append(contentsOf: altGroups)
+        }
+        candidates.append(appGroupID)
+
+        var seen = Set<String>()
+        for id in candidates where !id.isEmpty && seen.insert(id).inserted {
+            if FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: id) != nil {
+                return id
+            }
+        }
+        return nil
+    }
+
+    /// 读取本进程签名中生效的 App Group 列表（`com.apple.security.application-groups`，兼容数组与单字符串两种形式）。
+    ///
+    /// `SecTaskCreateFromSelf` / `SecTaskCopyValueForEntitlement` 在 iOS 上不是公开头文件，改用 `dlsym` 动态查找，
+    /// 找不到时静默返回空数组（回退到其它候选组名）。
+    private static func entitlementsAppGroups() -> [String] {
+        typealias CreateTaskFn = @convention(c) (UnsafeRawPointer?) -> UnsafeMutableRawPointer?
+        typealias CopyValueFn = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer?, UnsafeMutableRawPointer?) -> UnsafeMutableRawPointer?
+
+        guard let handle = dlopen("/System/Library/Frameworks/Security.framework/Security", RTLD_LAZY) else { return [] }
+        defer { dlclose(handle) }
+        guard let createSym = dlsym(handle, "SecTaskCreateFromSelf"),
+              let copySym = dlsym(handle, "SecTaskCopyValueForEntitlement") else { return [] }
+        let createTask = unsafeBitCast(createSym, to: CreateTaskFn.self)
+        let copyValue = unsafeBitCast(copySym, to: CopyValueFn.self)
+
+        guard let taskPtr = createTask(nil) else { return [] }
+        let task = Unmanaged<CFTypeRef>.fromOpaque(UnsafeRawPointer(taskPtr))
+        defer { task.release() }
+
+        let key = "com.apple.security.application-groups" as CFString
+        guard let valuePtr = copyValue(taskPtr, UnsafeRawPointer(Unmanaged.passUnretained(key).toOpaque()), nil) else { return [] }
+        let value = Unmanaged<CFTypeRef>.fromOpaque(UnsafeRawPointer(valuePtr)).takeRetainedValue()
+        if let groups = value as? [String] { return groups }
+        if let single = value as? String { return [single] }
+        return []
     }
 }
