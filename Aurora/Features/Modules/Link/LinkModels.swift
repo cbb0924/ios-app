@@ -141,9 +141,10 @@ enum LinkPresets {
 // MARK: - 备份载荷
 
 /// 外链模块备份载荷
+///
+/// 所有外链统一在 App 内置浏览器中打开，因此不再保存「用系统浏览器打开」的开关。
 struct LinkBackup: Codable {
     var links: [ExternalLink] = []
-    var openInSystemBrowser: Bool = false
     var showAddressOnCard: Bool = true
 }
 

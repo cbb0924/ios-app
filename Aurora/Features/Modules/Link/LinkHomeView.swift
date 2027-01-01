@@ -4,8 +4,8 @@ import UIKit
 /// 外链模块 · 首页页签。
 ///
 /// 把「配置」页签里维护的站点以双列卡片网格展示：置顶站点排在最前，
-/// 点击卡片即记录打开时间并进入内置移动浏览器（或在设置里改用系统 Safari）。
-/// 长按卡片可以快速置顶 / 取消置顶、复制网址、用系统 Safari 打开或删除。
+/// 点击卡片即记录打开时间并进入内置移动浏览器（所有外链统一在 App 内打开）。
+/// 长按卡片可以快速置顶 / 取消置顶、复制网址或删除。
 struct LinkHomeView: View {
     @EnvironmentObject private var env: AppEnvironment
     @EnvironmentObject private var router: ModuleRouter
@@ -128,11 +128,6 @@ struct LinkHomeView: View {
             } label: {
                 Label("复制网址", systemImage: "doc.on.doc")
             }
-            Button {
-                openInSystemBrowser(link)
-            } label: {
-                Label("在 Safari 打开", systemImage: "safari")
-            }
             Divider()
             Button(role: .destructive) {
                 pendingDelete = link
@@ -197,25 +192,15 @@ struct LinkHomeView: View {
 
     // MARK: - 操作
 
-    /// 打开站点：记录打开时间，然后按偏好进入内置浏览器或系统 Safari
+    /// 打开站点：记录打开时间，然后统一在内置浏览器里打开（所有外链都在 App 内浏览）
     private func open(_ link: ExternalLink) {
-        guard let url = link.url else {
+        guard link.url != nil else {
             env.toast.show("网址无效：\(link.address)", symbol: "exclamationmark.triangle.fill")
             return
         }
         Haptics.selection()
         runtime.recordOpen(link)
-        if runtime.openInSystemBrowser {
-            UIApplication.shared.open(url)
-        } else {
-            router.push(.linkWeb(link))
-        }
-    }
-
-    private func openInSystemBrowser(_ link: ExternalLink) {
-        guard let url = link.url else { return }
-        runtime.recordOpen(link)
-        UIApplication.shared.open(url)
+        router.push(.linkWeb(link))
     }
 
     private func copyAddress(_ link: ExternalLink) {

@@ -17,11 +17,6 @@ final class LinkRuntime: BaseModuleRuntime {
         didSet { persist() }
     }
 
-    /// 是否用系统 Safari 打开（默认在 App 内用内置浏览器打开）
-    @Published var openInSystemBrowser: Bool = false {
-        didSet { persist() }
-    }
-
     /// 首页卡片是否显示站点域名
     @Published var showAddressOnCard: Bool = true {
         didSet { persist() }
@@ -36,7 +31,6 @@ final class LinkRuntime: BaseModuleRuntime {
         super.init(moduleID: .link)
         if let stored = ModuleDataStore.load(LinkBackup.self, module: .link) {
             self.links = stored.links
-            self.openInSystemBrowser = stored.openInSystemBrowser
             self.showAddressOnCard = stored.showAddressOnCard
         }
         isRestoring = false
@@ -166,7 +160,6 @@ final class LinkRuntime: BaseModuleRuntime {
     private func makeBackupPayload() -> LinkBackup {
         LinkBackup(
             links: links,
-            openInSystemBrowser: openInSystemBrowser,
             showAddressOnCard: showAddressOnCard
         )
     }
@@ -187,7 +180,6 @@ final class LinkRuntime: BaseModuleRuntime {
         let payload = try DataBackup.decode(LinkBackup.self, module: .link, from: data)
         isRestoring = true
         links = payload.links
-        openInSystemBrowser = payload.openInSystemBrowser
         showAddressOnCard = payload.showAddressOnCard
         isRestoring = false
         persist()

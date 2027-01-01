@@ -16,6 +16,11 @@ final class ModuleRouter: ObservableObject {
     /// 每个页签对应的导航栈
     @Published private(set) var paths: [ModuleTab: [DetailPayload]]
 
+    /// 侧边栏「返回上一级」的自定义拦截（返回 true 表示已处理，不再弹出导航栈）
+    private var backHandler: (@MainActor () -> Bool)?
+    /// 当前已安装拦截器的归属令牌，用于避免旧页面退场时误清新页面安装的拦截器
+    private var backHandlerToken: UUID?
+
     /// 创建模块路由
     /// - Parameters:
     ///   - moduleID: 所属模块
@@ -75,5 +80,36 @@ final class ModuleRouter: ObservableObject {
         path.removeLast()
         paths[selectedTab] = path
         return true
+    }
+
+    /// 清空当前页签的导航栈，回到页签根页面
+    func popToRoot() {
+        guard !(paths[selectedTab] ?? []).isEmpty else { return }
+        paths[selectedTab] = []
+    }
+
+    /// 安装自定义「返回上一级」处理（例如外链内置浏览器优先回退网页历史）
+    /// - Returns: 归属令牌，移除时传回 `removeBackHandler(_:)`
+    @discardableResult
+    func installBackHandler(_ handler: @escaping @MainActor () -> Bool) -> UUID {
+        let token = UUID()
+        backHandler = handler
+        backHandlerToken = token
+        return token
+    }
+
+    /// 移除指定令牌对应的「返回上一级」处理（令牌不匹配时不做任何事）
+    func removeBackHandler(_ token: UUID) {
+        guard backHandlerToken == token else { return }
+        backHandler = nil
+        backHandlerToken = nil
+    }
+
+    /// 统一处理侧边栏「返回上一级」：先询问自定义拦截，再弹出导航栈
+    /// - Returns: 是否成功返回
+    @discardableResult
+    func handleBack() -> Bool {
+        if let backHandler, backHandler() { return true }
+        return goBack()
     }
 }

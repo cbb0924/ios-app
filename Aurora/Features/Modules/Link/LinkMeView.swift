@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// 外链模块 · 我的页签
 struct LinkMeView: View {
@@ -12,7 +11,7 @@ struct LinkMeView: View {
         ModulePage(
             eyebrow: "LINKS · 我的",
             title: "我的",
-            subtitle: "管理模块、侧边栏与外链浏览偏好"
+            subtitle: "管理模块、侧边栏与外链显示偏好"
         ) {
             ProfileHeaderCard(
                 name: "我的外链",
@@ -49,34 +48,24 @@ struct LinkMeView: View {
     }
 
     private var backupSummary: String {
-        let mode = runtime.openInSystemBrowser ? "用系统 Safari 打开" : "在 App 内打开"
-        return "\(runtime.links.count) 个站点 · 置顶 \(runtime.pinnedCount) 个 · \(mode)"
+        "\(runtime.links.count) 个站点 · 置顶 \(runtime.pinnedCount) 个 · 全部在 App 内打开"
     }
 
-    // MARK: - 浏览偏好
+    // MARK: - 显示偏好
 
     private var preferencesCard: some View {
         VStack(alignment: .leading, spacing: 12) {
             SectionHeader(
                 title: "浏览偏好",
-                subtitle: "决定点击首页卡片后如何打开网页、卡片上显示哪些信息"
+                subtitle: "所有外链都在 App 内置浏览器中打开，这里决定卡片上显示哪些信息"
             )
             AuroraCard(padding: 16) {
-                VStack(spacing: 12) {
-                    SidebarToggleRow(
-                        symbol: "safari.fill",
-                        title: "用系统 Safari 打开",
-                        subtitle: "关闭后在 App 内用内置移动浏览器打开，支持前进后退、刷新与页面跳转",
-                        isOn: $runtime.openInSystemBrowser
-                    )
-                    Divider().overlay(theme.cardBorder)
-                    SidebarToggleRow(
-                        symbol: "textformat.alt",
-                        title: "卡片显示域名",
-                        subtitle: "在首页卡片标题下方显示站点域名（如 zhihu.com）",
-                        isOn: $runtime.showAddressOnCard
-                    )
-                }
+                SidebarToggleRow(
+                    symbol: "textformat.alt",
+                    title: "卡片显示域名",
+                    subtitle: "在首页卡片标题下方显示站点域名（如 zhihu.com）",
+                    isOn: $runtime.showAddressOnCard
+                )
             }
         }
     }
@@ -164,16 +153,12 @@ struct LinkMeView: View {
     // MARK: - 打开站点
 
     private func open(_ link: ExternalLink) {
-        guard let url = link.url else {
+        guard link.url != nil else {
             env.toast.show("网址无效：\(link.address)", symbol: "exclamationmark.triangle.fill")
             return
         }
         Haptics.selection()
         runtime.recordOpen(link)
-        if runtime.openInSystemBrowser {
-            UIApplication.shared.open(url)
-        } else {
-            router.push(.linkWeb(link))
-        }
+        router.push(.linkWeb(link))
     }
 }

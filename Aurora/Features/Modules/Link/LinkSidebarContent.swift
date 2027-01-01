@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// 外链模块专属的侧边栏内容
 struct LinkSidebarContent: View {
@@ -20,26 +19,28 @@ struct LinkSidebarContent: View {
 
         SidebarSection("快捷操作") {
             SidebarActionRow(
+                symbol: "house.fill",
+                title: "返回首页",
+                subtitle: "关闭当前页面并回到外链首页",
+                action: {
+                    sidebar.close()
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                        router.selectedTab = .linkHome
+                        router.popToRoot()
+                    }
+                }
+            )
+            SidebarActionRow(
                 symbol: "plus.circle.fill",
                 title: "添加外链",
                 subtitle: "快速配置一个新的网站",
                 action: {
                     sidebar.close()
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                        router.popToRoot()
                         router.selectedTab = .linkConfig
                     }
                     NotificationCenter.default.post(name: .linkQuickAdd, object: nil)
-                }
-            )
-            SidebarActionRow(
-                symbol: "house.fill",
-                title: "回到首页",
-                subtitle: "查看已配置的站点卡片",
-                action: {
-                    sidebar.close()
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
-                        router.selectedTab = .linkHome
-                    }
                 }
             )
             SidebarActionRow(
@@ -49,6 +50,7 @@ struct LinkSidebarContent: View {
                 action: {
                     sidebar.close()
                     withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+                        router.popToRoot()
                         router.selectedTab = .linkConfig
                     }
                 }
@@ -74,12 +76,6 @@ struct LinkSidebarContent: View {
 
         SidebarSection("浏览设置") {
             SidebarToggleRow(
-                symbol: "safari.fill",
-                title: "用系统 Safari 打开",
-                subtitle: "关闭后在 App 内用内置浏览器打开",
-                isOn: $runtime.openInSystemBrowser
-            )
-            SidebarToggleRow(
                 symbol: "textformat.alt",
                 title: "卡片显示域名",
                 subtitle: "首页卡片标题下方显示站点域名",
@@ -94,17 +90,14 @@ struct LinkSidebarContent: View {
         }
     }
 
-    /// 从侧边栏打开站点：优先回到首页再进入内置浏览器
+    /// 从侧边栏打开站点：回到外链首页并压入内置浏览器
     private func open(_ link: ExternalLink) {
-        guard let url = link.url else { return }
+        guard link.url != nil else { return }
         runtime.recordOpen(link)
-        if runtime.openInSystemBrowser {
-            UIApplication.shared.open(url)
-        } else {
-            withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
-                router.selectedTab = .linkHome
-            }
-            router.push(.linkWeb(link))
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.82)) {
+            router.selectedTab = .linkHome
+            router.popToRoot()
         }
+        router.push(.linkWeb(link))
     }
 }

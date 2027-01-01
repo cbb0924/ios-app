@@ -252,7 +252,8 @@ struct SidebarOverlay<Content: View>: View {
     }
 
     private func handleBack() {
-        if router.goBack() {
+        // 统一走 router.handleBack()：页面可以安装拦截器（例如外链内置浏览器先回退网页历史）
+        if router.handleBack() {
             Haptics.impact(.light)
             closePanel()
         } else {
