@@ -117,6 +117,7 @@
 		C7618FE5659DBC427DCFD144 /* IslandRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 581165A710BDB6A29FB8260D /* IslandRuntime.swift */; };
 		C7967CD70BB6578A4011A27E /* CalendarModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60C9DF1A89B44464A4175617 /* CalendarModels.swift */; };
 		CB1E8F7108A6802595E3D944 /* Color+Hex.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5AF8CBE5D2EF0451B95FE672 /* Color+Hex.swift */; };
+		CC0A7AAAC0530AFDB92B8BA4 /* LedgerMonthPickerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = D5E2A1F398798E1207454B2F /* LedgerMonthPickerSheet.swift */; };
 		CC86E1D2C21EABBF84E898C6 /* FocusRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 411B194C0878FA97517CC357 /* FocusRuntime.swift */; };
 		CF591137914FFA482D36C433 /* LinkRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4294A803E36F0E2A67D488 /* LinkRuntime.swift */; };
 		D07F7733843B4E186FD0F4AA /* IslandModuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 928D7121C9DCE11E8291BA40 /* IslandModuleView.swift */; };
@@ -274,6 +275,7 @@
 		D2440A1E569564A28A8BDEDE /* AuroraTabBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuroraTabBar.swift; sourceTree = "<group>"; };
 		D31D00B9F85DFCA7A9A52E25 /* CalendarRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalendarRuntime.swift; sourceTree = "<group>"; };
 		D49FAAEA6DBB054300C4E3AB /* FocusDetailViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusDetailViews.swift; sourceTree = "<group>"; };
+		D5E2A1F398798E1207454B2F /* LedgerMonthPickerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerMonthPickerSheet.swift; sourceTree = "<group>"; };
 		D62D95FD4E60C40F115ADFB3 /* StatTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatTile.swift; sourceTree = "<group>"; };
 		E176E4D5D6F3AE00B34B9525 /* IslandMeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IslandMeView.swift; sourceTree = "<group>"; };
 		E26A41ADE49EC1EEDF6D57BF /* LinkEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LinkEditorSheet.swift; sourceTree = "<group>"; };
@@ -319,6 +321,7 @@
 		0775E0C3E61E97122E498D62 /* Vault */ = {
 			isa = PBXGroup;
 			children = (
+				D5E2A1F398798E1207454B2F /* LedgerMonthPickerSheet.swift */,
 				899BF8B80F16DA79EB16ACD5 /* VaultAssetsView.swift */,
 				C0428AA0806C1099A801037D /* VaultLedgerView.swift */,
 				6411C2187EDB049E22AD0F13 /* VaultMeView.swift */,
@@ -760,6 +763,7 @@
 				AF412052E5EAAA3F45E4A666 /* IslandStudioView.swift in Sources */,
 				20822D8AAB9E179A8CAFB27A /* IslandViews.swift in Sources */,
 				AFAC5BE430AA00D5200CDABA /* LaunchPreferenceSection.swift in Sources */,
+				CC0A7AAAC0530AFDB92B8BA4 /* LedgerMonthPickerSheet.swift in Sources */,
 				C2AB5CDDE85FE08EF0283B56 /* LinkBrowserGestureOverlay.swift in Sources */,
 				57E1A2AF21B749FD436DC2C0 /* LinkBrowserView.swift in Sources */,
 				1E259288697D7211D8086BD4 /* LinkConfigView.swift in Sources */,
