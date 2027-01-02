@@ -1,89 +1,400 @@
 import SwiftUI
 
 /// 账本模块 · 账单页
+///
+/// 明细默认按月展示当前月（可左右切换月份，或点月份弹出月份表直接选择），
+/// 也可以切到「区间」自由选择起止日期。范围下方展示该范围的支出 / 收入 / 结余，
+/// 明细按天分组展示（置顶账单单独一组排在最前）。
 struct VaultLedgerView: View {
     @Environment(\.auroraTheme) private var theme
     @ObservedObject var runtime: VaultRuntime
 
     @State private var showAddSheet = false
     @State private var editingTransaction: VaultTransaction?
+    @State private var showMonthPicker = false
 
     private let filterOptions = ["全部", "支出", "收入"]
+    private let rangeModeOptions = ["按月", "区间"]
 
     var body: some View {
+        let summary = runtime.rangeSummary
         ModulePage(
             eyebrow: "VAULT · 账单",
             title: "账单明细",
-            subtitle: "本月支出 \(runtime.currency(runtime.monthExpense)) · 收入 \(runtime.currency(runtime.monthIncome))"
+            subtitle: "\(runtime.ledgerRangeTitle) · 支出 \(runtime.currency(summary.expense)) · 收入 \(runtime.currency(summary.income))"
         ) {
-            HStack(spacing: 10) {
-                PillSelector(options: filterOptions, selection: $runtime.filterIndex)
-                Button {
-                    Haptics.impact(.light)
-                    showAddSheet = true
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 16, weight: .bold))
-                        .foregroundStyle(theme.onAccent)
-                        .frame(width: 46, height: 46)
-                        .background(theme.gradient, in: Circle())
-                        .shadow(color: theme.accent.opacity(0.35), radius: 8, x: 0, y: 4)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("记一笔")
-            }
-
-            if !runtime.transactions.isEmpty {
-                Text("长按任意账单可编辑、置顶或删除")
-                    .font(theme.font(.caption2))
-                    .foregroundStyle(theme.textTertiary)
-            }
-
-            if runtime.transactions.isEmpty {
-                AuroraCard(padding: 20) {
-                    VStack(spacing: 10) {
-                        Image(systemName: "doc.badge.plus")
-                            .font(.system(size: 28, weight: .semibold))
-                            .foregroundStyle(theme.accent)
-                        Text("还没有账单记录")
-                            .font(theme.font(.subheadline, weight: .semibold))
-                            .foregroundStyle(theme.textPrimary)
-                        Text("点击右上角 + 记一笔，支出和收入都可以记录，数据只保存在本机")
-                            .font(theme.font(.caption))
-                            .foregroundStyle(theme.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .frame(maxWidth: .infinity)
-                }
-            } else if runtime.filteredTransactions.isEmpty {
-                AuroraCard(padding: 20) {
-                    Text("这个筛选条件下还没有记录，点击右上角 + 记一笔吧")
-                        .font(theme.font(.subheadline))
-                        .foregroundStyle(theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-                }
-            } else {
-                AuroraCard(padding: 14) {
-                    VStack(spacing: 0) {
-                        ForEach(runtime.filteredTransactions) { item in
-                            transactionRow(item)
-                            if item.id != runtime.filteredTransactions.last?.id {
-                                Divider().overlay(theme.cardBorder)
-                            }
-                        }
-                    }
-                }
-            }
+            filterRow
+            rangeCard
+            summaryCard(summary)
+            detailContent
         }
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: runtime.transactions)
+        .animation(.spring(response: 0.35, dampingFraction: 0.86), value: runtime.transactions)
+        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: runtime.ledgerRangeMode)
+        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: runtime.ledgerMonth)
+        .animation(.spring(response: 0.3, dampingFraction: 0.86), value: runtime.filterIndex)
         .sheet(isPresented: $showAddSheet) {
             AddTransactionSheet(runtime: runtime, defaultIncome: runtime.filterIndex == 2)
         }
         .sheet(item: $editingTransaction) { item in
             AddTransactionSheet(runtime: runtime, editing: item)
         }
+        .sheet(isPresented: $showMonthPicker) {
+            LedgerMonthPickerSheet(runtime: runtime)
+        }
+    }
+
+    // MARK: - 顶部筛选行
+
+    private var filterRow: some View {
+        HStack(spacing: 10) {
+            PillSelector(options: filterOptions, selection: $runtime.filterIndex)
+            Button {
+                Haptics.impact(.light)
+                showAddSheet = true
+            } label: {
+                Image(systemName: "plus")
+                    .font(.system(size: 16, weight: .bold))
+                    .foregroundStyle(theme.onAccent)
+                    .frame(width: 46, height: 46)
+                    .background(theme.gradient, in: Circle())
+                    .shadow(color: theme.accent.opacity(0.35), radius: 8, x: 0, y: 4)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("记一笔")
+        }
+    }
+
+    // MARK: - 时间范围选择
+
+    private var rangeModeBinding: Binding<Int> {
+        Binding(
+            get: { runtime.ledgerRangeMode },
+            set: { runtime.setLedgerRangeMode($0) }
+        )
+    }
+
+    private var rangeCard: some View {
+        AuroraCard(padding: 14) {
+            VStack(spacing: 12) {
+                PillSelector(options: rangeModeOptions, selection: rangeModeBinding)
+                if runtime.ledgerRangeMode == 0 {
+                    monthNavigator
+                    if !runtime.isCurrentLedgerMonth {
+                        resetMonthButton
+                    }
+                } else {
+                    customRangeSection
+                }
+            }
+        }
+    }
+
+    /// 按月模式：上一月 / 当前查看的月份（点击可选月份）/ 下一月
+    private var monthNavigator: some View {
+        HStack(spacing: 8) {
+            stepButton(symbol: "chevron.left", label: "上个月") {
+                runtime.shiftLedgerMonth(by: -1)
+            }
+            Button {
+                Haptics.selection()
+                showMonthPicker = true
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "calendar")
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundStyle(theme.accent)
+                    Text(runtime.ledgerRangeTitle)
+                        .font(theme.font(.headline, weight: .semibold))
+                        .foregroundStyle(theme.textPrimary)
+                        .monospacedDigit()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .bold))
+                        .foregroundStyle(theme.textTertiary)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 42)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("选择月份，当前 \(runtime.ledgerRangeTitle)")
+            stepButton(symbol: "chevron.right", label: "下个月") {
+                runtime.shiftLedgerMonth(by: 1)
+            }
+        }
+    }
+
+    private func stepButton(symbol: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .bold))
+                .foregroundStyle(theme.accent)
+                .frame(width: 42, height: 42)
+                .background(theme.track.opacity(0.6), in: Circle())
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private var resetMonthButton: some View {
+        Button {
+            runtime.resetLedgerMonth()
+        } label: {
+            Label("回到本月", systemImage: "arrow.uturn.backward")
+                .font(theme.font(.caption, weight: .semibold))
+                .foregroundStyle(theme.accent)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(theme.accent.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity)
+        .transition(.opacity.combined(with: .scale(scale: 0.94)))
+    }
+
+    /// 区间模式：开始日期 / 结束日期 + 常用快捷区间
+    private var customRangeSection: some View {
+        VStack(spacing: 10) {
+            rangeDateRow(
+                title: "开始日期",
+                symbol: "calendar",
+                selection: startDateBinding
+            )
+            rangeDateRow(
+                title: "结束日期",
+                symbol: "calendar.badge.clock",
+                selection: endDateBinding
+            )
+            quickRangeRow
+        }
+    }
+
+    private func rangeDateRow(title: String, symbol: String, selection: Binding<Date>) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: symbol)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(theme.accent)
+                .frame(width: 22)
+            Text(title)
+                .font(theme.font(.subheadline, weight: .medium))
+                .foregroundStyle(theme.textPrimary)
+            Spacer(minLength: 8)
+            DatePicker("", selection: selection, displayedComponents: .date)
+                .labelsHidden()
+                .datePickerStyle(.compact)
+                .tint(theme.accent)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 46)
+        .background(theme.track.opacity(0.55), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .strokeBorder(theme.cardBorder, lineWidth: 1)
+        )
+    }
+
+    private var quickRangeRow: some View {
+        HStack(spacing: 8) {
+            quickRangeChip("本月") { runtime.setCustomRangeThisMonth() }
+            quickRangeChip("近 7 天") { runtime.setCustomRange(lastDays: 7) }
+            quickRangeChip("近 30 天") { runtime.setCustomRange(lastDays: 30) }
+        }
+    }
+
+    private func quickRangeChip(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(theme.font(.caption, weight: .semibold))
+                .foregroundStyle(theme.accent)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(theme.accent.opacity(0.1), in: Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// 开始日期：修改后若晚于结束日期，自动把结束日期拉到同一天
+    private var startDateBinding: Binding<Date> {
+        Binding(
+            get: { runtime.ledgerStartDate },
+            set: { newValue in
+                let calendar = Calendar.current
+                let day = calendar.startOfDay(for: newValue)
+                runtime.ledgerStartDate = day
+                if day > calendar.startOfDay(for: runtime.ledgerEndDate) {
+                    runtime.ledgerEndDate = day
+                }
+            }
+        )
+    }
+
+    /// 结束日期：修改后若早于开始日期，自动把开始日期拉到同一天
+    private var endDateBinding: Binding<Date> {
+        Binding(
+            get: { runtime.ledgerEndDate },
+            set: { newValue in
+                let calendar = Calendar.current
+                let day = calendar.startOfDay(for: newValue)
+                runtime.ledgerEndDate = day
+                if day < calendar.startOfDay(for: runtime.ledgerStartDate) {
+                    runtime.ledgerStartDate = day
+                }
+            }
+        )
+    }
+
+    // MARK: - 范围汇总
+
+    private func summaryCard(_ summary: VaultRangeSummary) -> some View {
+        let balanceTint: Color = summary.balance < 0 ? theme.danger : theme.accent
+        return AuroraCard(padding: 14) {
+            HStack(spacing: 0) {
+                summaryColumn(
+                    title: "支出",
+                    value: runtime.currency(summary.expense),
+                    tint: theme.textPrimary,
+                    caption: summary.expenseCount > 0 ? "\(summary.expenseCount) 笔" : "暂无"
+                )
+                summaryDivider
+                summaryColumn(
+                    title: "收入",
+                    value: runtime.currency(summary.income),
+                    tint: theme.success,
+                    caption: summary.incomeCount > 0 ? "\(summary.incomeCount) 笔" : "暂无"
+                )
+                summaryDivider
+                summaryColumn(
+                    title: "结余",
+                    value: runtime.currency(summary.balance, showSign: summary.balance > 0),
+                    tint: balanceTint,
+                    caption: "共 \(summary.totalCount) 笔"
+                )
+            }
+        }
+    }
+
+    private func summaryColumn(title: String, value: String, tint: Color, caption: String) -> some View {
+        VStack(spacing: 4) {
+            Text(title)
+                .font(theme.font(.caption2, weight: .medium))
+                .foregroundStyle(theme.textSecondary)
+            Text(value)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundStyle(tint)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
+            Text(caption)
+                .font(theme.font(.caption2))
+                .foregroundStyle(theme.textTertiary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 4)
+    }
+
+    private var summaryDivider: some View {
+        Rectangle()
+            .fill(theme.cardBorder)
+            .frame(width: 1, height: 36)
+    }
+
+    // MARK: - 明细列表
+
+    @ViewBuilder
+    private var detailContent: some View {
+        if runtime.transactions.isEmpty {
+            emptyCard(
+                symbol: "doc.badge.plus",
+                title: "还没有账单记录",
+                message: "点击右上角 + 记一笔，支出和收入都可以记录，数据只保存在本机"
+            )
+        } else if runtime.ledgerGroups.isEmpty {
+            emptyCard(
+                symbol: "calendar.badge.exclamationmark",
+                title: "「\(runtime.ledgerRangeTitle)」没有记录",
+                message: emptyRangeMessage
+            )
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("长按任意账单可编辑、置顶或删除")
+                    .font(theme.font(.caption2))
+                    .foregroundStyle(theme.textTertiary)
+                ForEach(runtime.ledgerGroups) { group in
+                    groupCard(group)
+                }
+            }
+        }
+    }
+
+    private var emptyRangeMessage: String {
+        switch runtime.filterIndex {
+        case 1: return "这段时间还没有支出记录，换个时间范围看看，或点击右上角 + 记一笔"
+        case 2: return "这段时间还没有收入记录，换个时间范围看看，或点击右上角 + 记一笔"
+        default: return "这段时间还没有账单，换个时间范围看看，或点击右上角 + 记一笔"
+        }
+    }
+
+    private func emptyCard(symbol: String, title: String, message: String) -> some View {
+        AuroraCard(padding: 20) {
+            VStack(spacing: 10) {
+                Image(systemName: symbol)
+                    .font(.system(size: 28, weight: .semibold))
+                    .foregroundStyle(theme.accent)
+                Text(title)
+                    .font(theme.font(.subheadline, weight: .semibold))
+                    .foregroundStyle(theme.textPrimary)
+                    .multilineTextAlignment(.center)
+                Text(message)
+                    .font(theme.font(.caption))
+                    .foregroundStyle(theme.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+
+    // MARK: - 日期分组卡片
+
+    private func groupCard(_ group: VaultLedgerGroup) -> some View {
+        AuroraCard(padding: 14) {
+            VStack(spacing: 0) {
+                groupHeader(group)
+                ForEach(group.items) { item in
+                    transactionRow(item)
+                    if item.id != group.items.last?.id {
+                        Divider().overlay(theme.cardBorder)
+                    }
+                }
+            }
+        }
+    }
+
+    private func groupHeader(_ group: VaultLedgerGroup) -> some View {
+        HStack(spacing: 6) {
+            Image(systemName: group.isPinnedGroup ? "pin.fill" : "calendar")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(theme.accent)
+            Text(group.isPinnedGroup ? "置顶账单" : runtime.dayGroupTitle(group.date ?? Date()))
+                .font(theme.font(.footnote, weight: .semibold))
+                .foregroundStyle(theme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 6)
+            if group.expense > 0 {
+                Text("-\(runtime.currency(group.expense))")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(theme.textSecondary)
+                    .monospacedDigit()
+            }
+            if group.income > 0 {
+                Text("+\(runtime.currency(group.income))")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundStyle(theme.success)
+                    .monospacedDigit()
+            }
+        }
+        .padding(.bottom, 8)
     }
 
     // MARK: - 单条账单
@@ -111,7 +422,7 @@ struct VaultLedgerView: View {
                         .foregroundStyle(theme.textPrimary)
                         .lineLimit(1)
                 }
-                Text("\(item.category.title) · \(runtime.timeText(item.date))")
+                Text("\(item.category.title) · \(runtime.clockText(item.date))")
                     .font(theme.font(.caption2))
                     .foregroundStyle(theme.textTertiary)
             }

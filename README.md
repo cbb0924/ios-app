@@ -38,6 +38,10 @@
 - **跨天与组件刷新**：App 内每 20 秒检测一次是否跨天（零点后自动更新「今天」、月历高亮、日程列表与提醒），回到前台立即校正；`CalendarMidnightRefresh`（`BGAppRefreshTask`，标识 `com.cbb0924.aurora.calendar.refresh`，最早下一个本地零点）在后台重写共享快照、刷新日历桌面小组件并续排提醒；桌面小组件自身一次生成未来 7 天时间线，即便后台刷新被系统延后，跨天后日期 / 月历 / 农历也会自动切换。
 - **数据与备份**：日程保存在本机，并实时写入 App Group 共享容器（`calendar-snapshot.json` 原子写入，主 App 与小组件的 `Config/*.entitlements` 已声明 `group.com.cbb0924.aurora`）供小组件即时读取；共享存储会在运行时读取签名实际授予的 App Groups（重签工具改名的新组也能识别：`SecTaskCopyValueForEntitlement` → `ALTAppGroups` → 工程默认组名），「我的」页签支持 JSON 导出 / 导入备份（导出文件包含全部日程与日历偏好），并显示「桌面组件数据共享」状态与实际使用的组名（签名未保留任何 App Group 权限时会提示重签方式）。
 
+### 1.2 账本模块（Vault · 资产 / 账单 / 我的）
+- **账单明细按月展示**：默认只展示当前月，顶部可在「按月 / 区间」之间切换。按月模式支持左右箭头切月份、点月份弹出月份表按年份选月（当月标「本月」，非当前月时出现「回到本月」）；区间模式可选择开始 / 结束日期，并提供「本月 / 近 7 天 / 近 30 天」快捷范围。
+- **范围汇总与按天分组**：范围下方显示该范围的支出 / 收入 / 结余与笔数；明细按天分组（标题含今天 / 昨天与星期，右侧显示当天收支小计），置顶账单单独成组排在最前。
+
 ### 3.1 本地通知提醒（专注模块与日历模块）
 - **计时结束通知**：专注 / 休息结束时弹一条普通本地通知，触发时间跟随用户设置的专注时长与休息时长（动态计算，不是写死的 25 分钟），App 不在前台也会提醒。
 - **每日专注提醒**：在「我的 → 提醒」里开关并自由选择每天提醒的时间（默认 12:00），使用 `UNCalendarNotificationTrigger(repeats: true)` 由系统按天触发，不需要 App 在后台运行。
@@ -166,7 +170,7 @@ xcodebuild -project Aurora.xcodeproj -scheme Aurora -configuration Release \
 
 1. **代码结构工整、层次分明**：视图（`Features`）/ 运行时（`Lifecycle` + 各模块 `*Runtime`）/ 服务（`Core/Services`）/ 模型（`Core/Models`）/ 设计系统（`DesignSystem`）各归其位；公共复用逻辑放到 `Core` 或 `Features/Common`，每个文件只做一件事，新增文件按职责放入对应目录。
 2. **中文注释**：每个类型、关键方法与复杂逻辑都写简洁的中文文档注释，说明"做什么、为什么"；UI 文案使用简体中文。
-3. **模块之间互不影响**：专注 / 日历 / 账本 / 灵动岛四个模块的视图、主题、运行时、数据存储完全独立，不直接引用彼此的内部类型；跨模块跳转只通过 `AppEnvironment` / `ModuleRouter`；每个模块的后台资源（计时器、常驻 `Task`、Combine 订阅、通知监听、灵动岛实时活动）必须登记到 `BaseModuleRuntime`，切换模块时 `shutdown()` 会立即全部终止并销毁旧模块视图树，避免残留任务导致耗电与资源占用。
+3. **模块之间互不影响**：专注 / 日历 / 账本 / 灵动岛 / 外链五个模块的视图、主题、运行时、数据存储完全独立，不直接引用彼此的内部类型；跨模块跳转只通过 `AppEnvironment` / `ModuleRouter`；每个模块的后台资源（计时器、常驻 `Task`、Combine 订阅、通知监听、灵动岛实时活动）必须登记到 `BaseModuleRuntime`，切换模块时 `shutdown()` 会立即全部终止并销毁旧模块视图树，避免残留任务导致耗电与资源占用。
 4. **改完即提交并构建**：每次代码改动完成后提交到 `main` 并推送到 GitHub，触发 GitHub Actions（`.github/workflows/ios-build.yml`）自动构建；构建完成后下载生成的未签名 IPA 作为交付产物。**只改文档 / 规则 / IDE 与 CI 配置（`*.md`、`docs/`、`.workbuddy/`、`.github/`、`.idea/`、`*.iml`、`LICENSE`、`.gitignore`）时不触发构建、不打包 IPA**（工作流已配置 `paths-ignore`，省下 Actions 时间）；需要强制构建时手动触发 `workflow_dispatch`。
 5. **每次更新写进更新记录**：任何用户可见的更新 / 修复 / 优化完成后，都必须在 `Aurora/Core/Models/AppChangelog.swift` 的 `AppChangelog.entries` 最前面追加一条记录（日期 + 标题 + 具体条目），用户可在任意模块的「我的 → 更新记录」中看到。
 

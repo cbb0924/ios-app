@@ -156,6 +156,38 @@ struct VaultBackup: Codable {
     var budgetAlertEnabled: Bool = true
 }
 
+/// 账单明细当前时间范围的汇总
+struct VaultRangeSummary {
+    let expense: Double
+    let income: Double
+    let expenseCount: Int
+    let incomeCount: Int
+
+    /// 结余 = 收入 - 支出
+    var balance: Double { income - expense }
+    /// 范围内账单总笔数
+    var totalCount: Int { expenseCount + incomeCount }
+}
+
+/// 账单明细的日期分组。
+///
+/// 置顶账单单独成组排在最前（`date == nil`），其余按天倒序分组。
+struct VaultLedgerGroup: Identifiable {
+    /// 分组标识："pinned" 或当天 0 点的时间戳
+    let id: String
+    /// 分组日期（置顶组为 nil）
+    let date: Date?
+    /// 该组账单（组内按时间倒序）
+    let items: [VaultTransaction]
+
+    /// 是否为置顶分组
+    var isPinnedGroup: Bool { date == nil }
+    /// 该组支出合计
+    var expense: Double { items.filter { !$0.isIncome }.reduce(0) { $0 + $1.amount } }
+    /// 该组收入合计
+    var income: Double { items.filter { $0.isIncome }.reduce(0) { $0 + $1.amount } }
+}
+
 /// 账本模块运行时。
 ///
 /// 负责账单记录、账户资产、月度预算与本地数据持久化。
@@ -186,6 +218,18 @@ final class VaultRuntime: BaseModuleRuntime {
 
     /// 账单筛选：0 全部 / 1 支出 / 2 收入
     @Published var filterIndex: Int = 0
+
+    /// 账单明细的时间范围模式：0 按月（默认当前月）/ 1 自定义日期区间
+    @Published var ledgerRangeMode: Int = 0
+
+    /// 按月模式下查看的月份（统一存该月 1 日 00:00，默认当前月）
+    @Published var ledgerMonth: Date = VaultRuntime.monthStart(of: Date())
+
+    /// 自定义区间的开始日期
+    @Published var ledgerStartDate: Date = VaultRuntime.monthStart(of: Date())
+
+    /// 自定义区间的结束日期（含当天，默认今天）
+    @Published var ledgerEndDate: Date = Date()
 
     /// 最近一次保存时间
     @Published private(set) var lastSavedAt: Date = Date()
@@ -243,17 +287,215 @@ final class VaultRuntime: BaseModuleRuntime {
     }
 
     /// 按筛选条件过滤并排序后的账单（置顶优先，其次按日期倒序）
+    /// 说明：保留旧名字供外部复用，已包含当前时间范围（默认当前月）。
     var filteredTransactions: [VaultTransaction] {
+        rangeTransactions
+    }
+
+    // MARK: - 账单明细时间范围（按月 / 自定义区间）
+
+    /// 取某天所在月份的第一天 00:00
+    nonisolated static func monthStart(of date: Date) -> Date {
+        let calendar = Calendar.current
+        let comps = calendar.dateComponents([.year, .month], from: date)
+        return calendar.date(from: comps) ?? calendar.startOfDay(for: date)
+    }
+
+    /// 当前生效的时间范围（半开区间 `[start, end)`，便于按月或包含结束日全天）
+    var ledgerRange: (start: Date, end: Date) {
+        let calendar = Calendar.current
+        if ledgerRangeMode == 1 {
+            let lower = min(ledgerStartDate, ledgerEndDate)
+            let upper = max(ledgerStartDate, ledgerEndDate)
+            let start = calendar.startOfDay(for: lower)
+            let upperDay = calendar.startOfDay(for: upper)
+            let end = calendar.date(byAdding: .day, value: 1, to: upperDay) ?? upperDay
+            return (start, end)
+        }
+        let start = VaultRuntime.monthStart(of: ledgerMonth)
+        let end = calendar.date(byAdding: .month, value: 1, to: start) ?? start
+        return (start, end)
+    }
+
+    /// 按月模式下选中的是否就是当前月
+    var isCurrentLedgerMonth: Bool {
+        Calendar.current.isDate(ledgerMonth, equalTo: Date(), toGranularity: .month)
+    }
+
+    /// 当前时间范围的中文标题，例如「2027年1月」「2027年1月2日 – 1月15日」
+    var ledgerRangeTitle: String {
+        let calendar = Calendar.current
+        if ledgerRangeMode != 1 {
+            let comps = calendar.dateComponents([.year, .month], from: ledgerMonth)
+            return "\(comps.year ?? 0)年\(comps.month ?? 1)月"
+        }
+        let lower = calendar.startOfDay(for: min(ledgerStartDate, ledgerEndDate))
+        let upper = calendar.startOfDay(for: max(ledgerStartDate, ledgerEndDate))
+        if lower == upper {
+            return dayTitleText(lower, includeYear: true)
+        }
+        let sameYear = calendar.component(.year, from: lower) == calendar.component(.year, from: upper)
+        let tail = dayTitleText(upper, includeYear: !sameYear)
+        return "\(dayTitleText(lower, includeYear: true)) – \(tail)"
+    }
+
+    /// 日期文本：`includeYear` 为 true 时输出「2027年1月2日」，否则「1月2日」
+    private func dayTitleText(_ date: Date, includeYear: Bool) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = includeYear ? "yyyy年M月d日" : "M月d日"
+        return formatter.string(from: date)
+    }
+
+    /// 时间范围内的全部账单（先按范围过滤，再按收支筛选；置顶优先 + 日期倒序）
+    var rangeTransactions: [VaultTransaction] {
+        let range = ledgerRange
+        let scoped = transactions.filter { $0.date >= range.start && $0.date < range.end }
         let list: [VaultTransaction]
         switch filterIndex {
-        case 1: list = transactions.filter { !$0.isIncome }
-        case 2: list = transactions.filter { $0.isIncome }
-        default: list = transactions
+        case 1: list = scoped.filter { !$0.isIncome }
+        case 2: list = scoped.filter { $0.isIncome }
+        default: list = scoped
         }
         return list.sorted { lhs, rhs in
             if lhs.isPinned != rhs.isPinned { return lhs.isPinned }
             return lhs.date > rhs.date
         }
+    }
+
+    /// 当前时间范围的收支汇总（不受「全部 / 支出 / 收入」筛选影响）
+    var rangeSummary: VaultRangeSummary {
+        let range = ledgerRange
+        var expense = 0.0
+        var income = 0.0
+        var expenseCount = 0
+        var incomeCount = 0
+        for item in transactions where item.date >= range.start && item.date < range.end {
+            if item.isIncome {
+                income += item.amount
+                incomeCount += 1
+            } else {
+                expense += item.amount
+                expenseCount += 1
+            }
+        }
+        return VaultRangeSummary(
+            expense: expense,
+            income: income,
+            expenseCount: expenseCount,
+            incomeCount: incomeCount
+        )
+    }
+
+    /// 账单明细按天分组：置顶账单单独成组排在最前，其余按日期倒序每天一组
+    var ledgerGroups: [VaultLedgerGroup] {
+        let calendar = Calendar.current
+        var pinned: [VaultTransaction] = []
+        var buckets: [Date: [VaultTransaction]] = [:]
+        for item in rangeTransactions {
+            if item.isPinned {
+                pinned.append(item)
+            } else {
+                let day = calendar.startOfDay(for: item.date)
+                buckets[day, default: []].append(item)
+            }
+        }
+        var groups: [VaultLedgerGroup] = []
+        if !pinned.isEmpty {
+            groups.append(
+                VaultLedgerGroup(
+                    id: "pinned",
+                    date: nil,
+                    items: pinned.sorted { $0.date > $1.date }
+                )
+            )
+        }
+        for day in buckets.keys.sorted(by: >) {
+            let items = (buckets[day] ?? []).sorted { $0.date > $1.date }
+            groups.append(
+                VaultLedgerGroup(
+                    id: "day-\(Int(day.timeIntervalSince1970))",
+                    date: day,
+                    items: items
+                )
+            )
+        }
+        return groups
+    }
+
+    /// 日期分组标题，例如「今天 · 1月2日 星期六」「昨天 · 1月1日 星期五」「12月28日 星期一」
+    func dayGroupTitle(_ date: Date) -> String {
+        let calendar = Calendar.current
+        let sameYear = calendar.component(.year, from: date) == calendar.component(.year, from: Date())
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = sameYear ? "M月d日 EEEE" : "yyyy年M月d日 EEEE"
+        let text = formatter.string(from: date)
+        if calendar.isDateInToday(date) { return "今天 · \(text)" }
+        if calendar.isDateInYesterday(date) { return "昨天 · \(text)" }
+        return text
+    }
+
+    /// 切换时间范围模式：按月 → 区间时把区间预填为所选月份；区间 → 按月时定位到区间开始月份
+    func setLedgerRangeMode(_ mode: Int) {
+        guard mode != ledgerRangeMode else { return }
+        let calendar = Calendar.current
+        if mode == 1 {
+            let start = VaultRuntime.monthStart(of: ledgerMonth)
+            let today = calendar.startOfDay(for: Date())
+            let monthEnd = calendar.date(byAdding: .day, value: -1, to: calendar.date(byAdding: .month, value: 1, to: start) ?? start) ?? start
+            ledgerStartDate = start
+            if start <= today {
+                ledgerEndDate = max(start, min(monthEnd, today))
+            } else {
+                ledgerEndDate = monthEnd
+            }
+        } else {
+            ledgerMonth = VaultRuntime.monthStart(of: min(ledgerStartDate, ledgerEndDate))
+        }
+        ledgerRangeMode = mode
+    }
+
+    /// 按月模式：向前 / 向后切换月份（`months` 为负表示往前）
+    func shiftLedgerMonth(by months: Int) {
+        let current = VaultRuntime.monthStart(of: ledgerMonth)
+        guard let shifted = Calendar.current.date(byAdding: .month, value: months, to: current) else { return }
+        ledgerMonth = VaultRuntime.monthStart(of: shifted)
+        Haptics.selection()
+    }
+
+    /// 直接选中指定年月的 1 日
+    func selectLedgerMonth(year: Int, month: Int) {
+        let calendar = Calendar.current
+        if let date = calendar.date(from: DateComponents(year: year, month: month, day: 1)) {
+            ledgerMonth = calendar.startOfDay(for: date)
+        }
+        Haptics.selection()
+    }
+
+    /// 回到当前月
+    func resetLedgerMonth() {
+        ledgerMonth = VaultRuntime.monthStart(of: Date())
+        Haptics.selection()
+    }
+
+    /// 自定义区间快捷：本月 1 日到今天
+    func setCustomRangeThisMonth() {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        ledgerStartDate = VaultRuntime.monthStart(of: today)
+        ledgerEndDate = today
+        Haptics.selection()
+    }
+
+    /// 自定义区间快捷：近 N 天（含今天）
+    func setCustomRange(lastDays: Int) {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        let start = calendar.date(byAdding: .day, value: -(max(1, lastDays) - 1), to: today) ?? today
+        ledgerStartDate = start
+        ledgerEndDate = today
+        Haptics.selection()
     }
 
     /// 排序后的账户列表（置顶优先，其余保持添加顺序）
@@ -572,6 +814,14 @@ final class VaultRuntime: BaseModuleRuntime {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
         formatter.dateFormat = Calendar.current.isDateInToday(date) ? "'今天' HH:mm" : "MM-dd HH:mm"
+        return formatter.string(from: date)
+    }
+
+    /// 只显示时分，例如 "14:20"（按天分组的明细里日期已在分组标题中）
+    func clockText(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "HH:mm"
         return formatter.string(from: date)
     }
 }
